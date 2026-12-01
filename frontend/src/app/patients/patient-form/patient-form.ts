@@ -1,6 +1,6 @@
 import { Component, OnInit, inject, signal } from '@angular/core';
-import { TitleCasePipe } from '@angular/common';
-import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
+import { TitleCasePipe, formatDate } from '@angular/common';
+import { AbstractControl, FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { MatButtonModule } from '@angular/material/button';
 import { MatCardModule } from '@angular/material/card';
@@ -14,6 +14,11 @@ import { PatientApi } from '../patient-api';
 import { PatientsStore } from '../patients.store';
 
 const HEALTH_PLANS = ['clalit', 'maccabi', 'meuhedet', 'leumit'];
+const TODAY = formatDate(new Date(), 'yyyy-MM-dd', 'en');
+
+function notInFuture(control: AbstractControl) {
+  return control.value > TODAY ? { future: true } : null;
+}
 
 @Component({
   selector: 'app-patient-form',
@@ -40,6 +45,7 @@ export class PatientForm implements OnInit {
   readonly isEdit = this.patientId !== null;
 
   readonly healthPlans = HEALTH_PLANS;
+  readonly today = TODAY;
   readonly wards = signal<Ward[]>([]);
   readonly saving = signal(false);
   readonly error = signal('');
@@ -49,14 +55,17 @@ export class PatientForm implements OnInit {
     last_name: ['', Validators.required],
     national_id: ['', [Validators.required, Validators.pattern(/^\d{9}$/)]],
     sex: ['', Validators.required],
-    birth_date: ['', Validators.required],
+    birth_date: ['', [Validators.required, notInFuture]],
     health_plan: ['', Validators.required],
     ward_id: [null as number | null, Validators.required],
     diagnosis: ['', Validators.required],
   });
 
   ngOnInit() {
-    this.api.getWards().subscribe((wards) => this.wards.set(wards));
+    this.api.getWards().subscribe({
+      next: (wards) => this.wards.set(wards),
+      error: (err) => this.error.set(errorMessage(err)),
+    });
 
     if (this.patientId) {
       // the diagnosis is changed by a doctor on the patient page, not here
@@ -72,10 +81,8 @@ export class PatientForm implements OnInit {
     this.saving.set(true);
     this.error.set('');
 
-    const data = this.form.getRawValue() as PatientInput;
-    if (this.patientId) {
-      delete data.diagnosis;
-    }
+    // form.value skips disabled fields, so the diagnosis is only sent when creating
+    const data = this.form.value as PatientInput;
     const request = this.patientId
       ? this.api.updatePatient(this.patientId, data)
       : this.api.createPatient(data);

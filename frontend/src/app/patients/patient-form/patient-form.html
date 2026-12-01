@@ -25,7 +25,10 @@
 
         <mat-form-field appearance="outline">
           <mat-label>Birth date</mat-label>
-          <input matInput type="date" formControlName="birth_date" />
+          <input matInput type="date" formControlName="birth_date" [max]="today" />
+          @if (form.controls.birth_date.hasError('future')) {
+            <mat-error>Can't be in the future</mat-error>
+          }
         </mat-form-field>
 
         <mat-form-field appearance="outline">
