@@ -21,3 +21,25 @@ export interface LoginResponse {
   access_token: string;
   user: User;
 }
+
+export interface Ward {
+  id: number;
+  code: string;
+  name: string;
+}
+
+export interface PatientSummary {
+  id: number;
+  national_id: string;
+  first_name: string;
+  last_name: string;
+  sex: 'M' | 'F' | 'O';
+  age: number;
+  diagnosis: string;
+  last_vitals_at: string | null;
+}
+
+export interface WardGroup {
+  ward: Ward;
+  patients: PatientSummary[];
+}

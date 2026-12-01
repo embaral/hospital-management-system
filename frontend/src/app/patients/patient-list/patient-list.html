@@ -1,0 +1,90 @@
+<div class="page">
+  <div class="header">
+    <h1>Patients</h1>
+
+    @if (store.wards()) {
+      <mat-form-field appearance="outline" subscriptSizing="dynamic" class="search">
+        <mat-label>Search by name or ID</mat-label>
+        <input matInput [value]="search()" (input)="search.set($any($event.target).value)" />
+      </mat-form-field>
+    }
+  </div>
+
+  @if (store.wards() === null) {
+    <!-- first load: nothing to show yet -->
+    @if (store.error()) {
+      <mat-card class="message">
+        <mat-card-content>
+          <p class="error-text">Couldn't load the patient list. {{ store.error() }}</p>
+          <button mat-flat-button (click)="store.load()">Try again</button>
+        </mat-card-content>
+      </mat-card>
+    } @else {
+      @if (showSlowMessage()) {
+        <p class="muted">Loading all wards, this can take a few seconds...</p>
+      }
+      @for (i of [1, 2, 3]; track i) {
+        <mat-card class="ward skeleton">
+          <div class="line title"></div>
+          <div class="line"></div>
+          <div class="line"></div>
+          <div class="line"></div>
+        </mat-card>
+      }
+    }
+  } @else {
+    <!-- we have data (maybe from an earlier visit); refresh happens in the background -->
+    <div class="status">
+      @if (store.loading()) {
+        <mat-progress-bar mode="indeterminate" />
+        <span class="muted">Updating...</span>
+      } @else if (store.error()) {
+        <span class="error-text">
+          Couldn't refresh the list. Showing data from {{ store.updatedAt() | date: 'HH:mm' }}.
+        </span>
+        <button mat-button (click)="store.load()">Try again</button>
+      } @else {
+        <span class="muted">Updated at {{ store.updatedAt() | date: 'HH:mm:ss' }}</span>
+        <button mat-button (click)="store.load()">Refresh</button>
+      }
+    </div>
+
+    @for (group of visibleWards(); track group.ward.id) {
+      <mat-card class="ward">
+        <h2>
+          {{ group.ward.name }}
+          <span class="muted">({{ group.patients.length }})</span>
+        </h2>
+
+        @if (group.patients.length) {
+          <table>
+            <thead>
+              <tr>
+                <th>Name</th>
+                <th>ID</th>
+                <th>Age</th>
+                <th>Diagnosis</th>
+                <th>Last vitals</th>
+              </tr>
+            </thead>
+            <tbody>
+              @for (patient of group.patients; track patient.id) {
+                <tr [routerLink]="['/patients', patient.id]" tabindex="0">
+                  <td>{{ patient.first_name }} {{ patient.last_name }}</td>
+                  <td>{{ patient.national_id }}</td>
+                  <td>{{ patient.age }}</td>
+                  <td>{{ patient.diagnosis }}</td>
+                  <td>{{ (patient.last_vitals_at | date: 'd MMM, HH:mm') ?? '-' }}</td>
+                </tr>
+              }
+            </tbody>
+          </table>
+        } @else {
+          <p class="muted">No patients in this ward.</p>
+        }
+      </mat-card>
+    } @empty {
+      <p class="muted">No patients match "{{ search() }}".</p>
+    }
+  }
+</div>
