@@ -19,11 +19,11 @@ _DOMAIN_STATUS = {
 }
 
 
-def _error(code: str, message: str, http_status: int, details=None) -> Response:
+def _error(code: str, message: str, http_status: int, details=None, headers=None) -> Response:
     body = {"code": code, "message": message, "request_id": current_request_id()}
     if details:
         body["details"] = details
-    return Response({"error": body}, status=http_status)
+    return Response({"error": body}, status=http_status, headers=headers)
 
 
 def api_exception_handler(exc, context):
@@ -40,4 +40,5 @@ def api_exception_handler(exc, context):
         return _error("validation_error", "Invalid input", 422, details=response.data)
     detail = response.data.get("detail", "") if isinstance(response.data, dict) else ""
     code = getattr(exc, "default_code", "error")
-    return _error(code, str(detail), response.status_code)
+    # keep headers DRF set, e.g. WWW-Authenticate on 401
+    return _error(code, str(detail), response.status_code, headers=dict(response.headers))

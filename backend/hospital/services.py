@@ -55,7 +55,7 @@ class PatientService:
         return patient
 
     def timeline_for(self, patient_id: int, limit: int = 50) -> list[TimelineEvent]:
-        return self.timeline.for_patient(self.get(patient_id), limit=min(limit, 200))
+        return self.timeline.for_patient(self.get(patient_id), limit=max(1, min(limit, 200)))
 
     @transaction.atomic
     def create(self, actor: User, *, diagnosis: str, **fields) -> Patient:

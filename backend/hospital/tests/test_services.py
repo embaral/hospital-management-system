@@ -162,3 +162,10 @@ def test_timeline_is_newest_first_with_stable_order(patient, nurse):
     events = PatientService().timeline_for(patient.id)
     vitals_ids = [e.payload["vitals_id"] for e in events if e.event_type == "vitals_recorded"]
     assert vitals_ids == [second.id, first.id]
+
+
+def test_timeline_limit_is_clamped(patient, nurse):
+    for _ in range(3):
+        VitalsService().record(patient, nurse, **VITALS)
+    assert len(PatientService().timeline_for(patient.id, limit=-5)) == 1
+    assert len(PatientService().timeline_for(patient.id, limit=2)) == 2
