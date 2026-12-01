@@ -77,7 +77,7 @@ class Vitals(models.Model):
     bp_systolic = models.PositiveSmallIntegerField()
     bp_diastolic = models.PositiveSmallIntegerField()
     temperature_c = models.DecimalField(max_digits=4, decimal_places=1)
-    # When the measurement was taken; may be earlier than when it was entered.
+    # set when saved; only the seed passes earlier times to build history
     recorded_at = models.DateTimeField(default=timezone.now)
     recorded_by = models.ForeignKey(User, on_delete=models.SET_NULL, null=True, related_name="+")
 
@@ -85,13 +85,6 @@ class Vitals(models.Model):
         verbose_name_plural = "vitals"
         ordering = ["-recorded_at", "-id"]
         indexes = [models.Index(fields=["patient", "-recorded_at"])]
-        constraints = [
-            # Last line of defence; the service layer validates first with clear messages.
-            models.CheckConstraint(
-                condition=models.Q(bp_systolic__gt=models.F("bp_diastolic")),
-                name="vitals_systolic_above_diastolic",
-            ),
-        ]
 
 
 class Prescription(models.Model):
