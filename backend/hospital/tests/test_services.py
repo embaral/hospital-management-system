@@ -56,8 +56,9 @@ VITALS = {"heart_rate": 80, "bp_systolic": 120, "bp_diastolic": 80, "temperature
 
 
 # --- patients -----------------------------------------------------------------------
-def test_create_patient_adds_admitted_event(patient):
-    assert list(patient.timeline.values_list("event_type", flat=True)) == ["admitted"]
+def test_create_patient_saves_cleaned_diagnosis(ward, secretary):
+    patient = PatientService().create(secretary, **patient_fields(ward, diagnosis="  Pneumonia "))
+    assert patient.diagnosis == "Pneumonia"
 
 
 def test_duplicate_national_id_conflicts(patient, ward, secretary):

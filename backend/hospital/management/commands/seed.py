@@ -129,7 +129,8 @@ class Command(BaseCommand):
     def _create_patient(self, rng, users, ward, first, last, sex, age, plan, diagnosis, meds):
         doctor, nurse, secretary = users[Role.DOCTOR], users[Role.NURSE], users[Role.SECRETARY]
         now = timezone.now()
-        admitted = now - timedelta(days=rng.randint(2, 4), hours=rng.randint(0, 10))
+        # events start a few days ago so the timeline spans several days
+        start = now - timedelta(days=rng.randint(2, 4), hours=rng.randint(0, 10))
         today = date.today()
         birth_date = (
             today - timedelta(days=120)
@@ -148,29 +149,28 @@ class Command(BaseCommand):
             health_plan=plan,
             ward=ward,
             diagnosis=diagnosis,
-            admitted_at=admitted,
         )
 
         VisitService().record(
             patient, doctor, f"Initial assessment. Working diagnosis: {diagnosis}.",
-            visited_at=admitted + timedelta(hours=1),
+            visited_at=start + timedelta(hours=1),
         )
 
         medication = MedicationService()
         for drug, dose, route, frequency in meds:
             prescription = medication.prescribe(
                 patient, doctor, drug_name=drug, dose=dose, route=route, frequency=frequency,
-                prescribed_at=admitted + timedelta(hours=2),
+                prescribed_at=start + timedelta(hours=2),
             )
             for day in range(1, 3):
-                given_at = admitted + timedelta(days=day - 1, hours=3 + rng.randint(0, 4))
+                given_at = start + timedelta(days=day - 1, hours=3 + rng.randint(0, 4))
                 if given_at < now:
                     medication.administer(prescription.id, nurse, given_at=given_at)
 
         vitals = VitalsService()
-        days_in = (now - admitted).days
+        days_in = (now - start).days
         for day in range(days_in + 1):
-            recorded_at = admitted + timedelta(days=day, hours=1 + rng.randint(0, 6))
+            recorded_at = start + timedelta(days=day, hours=1 + rng.randint(0, 6))
             if recorded_at >= now:
                 break
             vitals.record(
@@ -182,7 +182,7 @@ class Command(BaseCommand):
                 recorded_at=recorded_at,
             )
 
-        follow_up_at = admitted + timedelta(days=2, hours=1)
+        follow_up_at = start + timedelta(days=2, hours=1)
         if follow_up_at < now:
             VisitService().record(
                 patient, doctor, "Follow-up. Clinically improving, continue current treatment.",

@@ -95,14 +95,6 @@ class PatientService:
         diagnosis = self._clean_diagnosis(diagnosis)
         self._validate_birth_date(fields["birth_date"])
         patient = self.patients.create(diagnosis=diagnosis, **fields)
-        self.timeline.add(
-            patient=patient,
-            event_type=EventType.ADMITTED,
-            actor=actor,
-            occurred_at=patient.admitted_at,
-            summary=f"Admitted to {patient.ward.name}",
-            payload={"ward_id": patient.ward_id},
-        )
         _audit_after_commit("patient.created", patient_id=patient.id, ward_id=patient.ward_id)
         return patient
 
