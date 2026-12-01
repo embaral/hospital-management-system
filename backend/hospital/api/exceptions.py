@@ -1,11 +1,4 @@
-"""
-One error format for the whole API:
-
-    {"error": {"code": "...", "message": "...", "details": {...}, "request_id": "..."}}
-
-The request_id also appears in the logs, so a screenshot of an error can be
-traced back to the exact log lines.
-"""
+"""All API errors use one format: {"error": {"code", "message", "details", "request_id"}}."""
 
 import logging
 
@@ -39,7 +32,7 @@ def api_exception_handler(exc, context):
 
     response = exception_handler(exc, context)
     if response is None:
-        # Unexpected error: log the stack trace, but never send it to the client.
+        # unexpected error: stack trace goes to the log, not to the client
         logger.exception("http.unhandled_error")
         return _error("internal_error", "Something went wrong", 500)
 

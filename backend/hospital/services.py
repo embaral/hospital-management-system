@@ -1,19 +1,6 @@
-"""
-Service layer: business rules.
-
-- No HTTP here. Errors are domain exceptions that the API layer maps to status codes.
-- No ORM queries here. Data access goes through the repositories passed to each service.
-- Each write runs in one transaction together with its timeline event. The audit log
-  line is written only after the commit succeeds, so the log never reports an action
-  that was rolled back.
-
-Permission checks happen in the API layer, before a service is called. Services
-assume the caller is allowed. This keeps each service focused on one job and
-reusable from places like the seed command.
-"""
+"""Business logic. Views call these services; services use the data access classes."""
 
 import logging
-from collections import OrderedDict
 from dataclasses import dataclass
 from datetime import datetime
 from decimal import Decimal
@@ -21,17 +8,17 @@ from decimal import Decimal
 from django.db import transaction
 from django.utils import timezone
 
+from hospital.data_access import (
+    PatientData,
+    PrescriptionData,
+    TimelineData,
+    VisitData,
+    VitalsData,
+    WardData,
+)
 from hospital.domain.exceptions import ConflictError, NotFoundError, ValidationError
 from hospital.domain.validators import is_valid_national_id, vitals_errors
 from hospital.models import Patient, Prescription, TimelineEvent, User, Vitals, Ward
-from hospital.repositories import (
-    PatientRepository,
-    PrescriptionRepository,
-    TimelineRepository,
-    VisitRepository,
-    VitalsRepository,
-    WardRepository,
-)
 
 audit = logging.getLogger("hospital.audit")
 
@@ -39,6 +26,7 @@ EventType = TimelineEvent.EventType
 
 
 def _audit_after_commit(event: str, **fields) -> None:
+    # log only if the transaction actually committed
     transaction.on_commit(lambda: audit.info(event, extra=fields))
 
 
@@ -49,32 +37,13 @@ class WardGroup:
 
 
 class PatientService:
-    PATIENT_FIELDS = {
-        "national_id",
-        "first_name",
-        "last_name",
-        "sex",
-        "birth_date",
-        "health_plan",
-        "ward",
-    }
+    def __init__(self, patients=None, wards=None, timeline=None):
+        self.patients = patients or PatientData()
+        self.wards = wards or WardData()
+        self.timeline = timeline or TimelineData()
 
-    def __init__(
-        self,
-        patients: PatientRepository | None = None,
-        wards: WardRepository | None = None,
-        timeline: TimelineRepository | None = None,
-    ):
-        self.patients = patients or PatientRepository()
-        self.wards = wards or WardRepository()
-        self.timeline = timeline or TimelineRepository()
-
-    # --- reads ---------------------------------------------------------------
     def overview_by_ward(self) -> list[WardGroup]:
-        """Every ward, including empty ones, with its patients."""
-        groups: OrderedDict[int, WardGroup] = OrderedDict(
-            (ward.id, WardGroup(ward=ward, patients=[])) for ward in self.wards.list()
-        )
+        groups = {ward.id: WardGroup(ward=ward, patients=[]) for ward in self.wards.list()}
         for patient in self.patients.list_overview():
             groups[patient.ward_id].patients.append(patient)
         return list(groups.values())
@@ -86,50 +55,45 @@ class PatientService:
         return patient
 
     def timeline_for(self, patient_id: int, limit: int = 50) -> list[TimelineEvent]:
-        return self.timeline.for_patient(self.get(patient_id), limit=min(max(limit, 1), 200))
+        return self.timeline.for_patient(self.get(patient_id), limit=min(limit, 200))
 
-    # --- writes --------------------------------------------------------------
     @transaction.atomic
     def create(self, actor: User, *, diagnosis: str, **fields) -> Patient:
-        self._validate_identity(fields["national_id"])
-        diagnosis = self._clean_diagnosis(diagnosis)
-        self._validate_birth_date(fields["birth_date"])
-        patient = self.patients.create(diagnosis=diagnosis, **fields)
-        _audit_after_commit("patient.created", patient_id=patient.id, ward_id=patient.ward_id)
+        self._check_national_id(fields["national_id"])
+        self._check_birth_date(fields["birth_date"])
+        patient = self.patients.create(diagnosis=self._clean_diagnosis(diagnosis), **fields)
+        _audit_after_commit("patient.created", patient_id=patient.id)
         return patient
 
     @transaction.atomic
     def update(self, patient_id: int, actor: User, **changes) -> Patient:
-        """Update personal details and/or ward. The diagnosis has its own method (doctor only)."""
+        if "diagnosis" in changes:
+            raise ValidationError("Use the diagnosis endpoint to change the diagnosis")
         patient = self.get(patient_id)
-        unknown = set(changes) - self.PATIENT_FIELDS
-        if unknown:
-            raise ValidationError(f"Cannot update: {', '.join(sorted(unknown))}")
         if "national_id" in changes:
-            self._validate_identity(changes["national_id"], exclude_id=patient.id)
+            self._check_national_id(changes["national_id"], exclude_id=patient.id)
         if "birth_date" in changes:
-            self._validate_birth_date(changes["birth_date"])
+            self._check_birth_date(changes["birth_date"])
 
         old_ward = patient.ward
         for field, value in changes.items():
             setattr(patient, field, value)
         self.patients.save(patient, changes.keys())
 
-        if "ward" in changes and changes["ward"].id != old_ward.id:
+        # only a move between wards goes on the timeline; other edits are corrections
+        if "ward" in changes and patient.ward.id != old_ward.id:
             self.timeline.add(
                 patient=patient,
                 event_type=EventType.WARD_CHANGED,
                 actor=actor,
                 summary=f"Moved from {old_ward.name} to {patient.ward.name}",
-                payload={"from_ward_id": old_ward.id, "to_ward_id": patient.ward.id},
             )
         _audit_after_commit("patient.updated", patient_id=patient.id, fields=sorted(changes))
         return patient
 
     @transaction.atomic
     def delete(self, patient_id: int, actor: User) -> None:
-        patient = self.get(patient_id)
-        self.patients.delete(patient)
+        self.patients.delete(self.get(patient_id))
         _audit_after_commit("patient.deleted", patient_id=patient_id)
 
     @transaction.atomic
@@ -148,41 +112,33 @@ class PatientService:
             summary=f"Diagnosis changed to: {diagnosis}",
             payload={"previous": previous, "current": diagnosis},
         )
-        # The diagnosis text is medical data: it goes in the timeline, not in the logs.
+        # no diagnosis text in the logs (medical data)
         _audit_after_commit("diagnosis.changed", patient_id=patient.id)
         return patient
 
-    # --- helpers -------------------------------------------------------------
-    def _validate_identity(self, national_id: str, exclude_id: int | None = None) -> None:
+    def _check_national_id(self, national_id: str, exclude_id: int | None = None) -> None:
         if not is_valid_national_id(national_id):
             raise ValidationError("national_id must be exactly 9 digits")
         if self.patients.national_id_taken(national_id, exclude_id=exclude_id):
             raise ConflictError("A patient with this national_id already exists")
 
     @staticmethod
-    def _validate_birth_date(birth_date) -> None:
-        today = timezone.localdate()
-        if birth_date > today:
+    def _check_birth_date(birth_date) -> None:
+        if birth_date > timezone.localdate():
             raise ValidationError("birth_date cannot be in the future")
-        if today.year - birth_date.year > 130:
-            raise ValidationError("birth_date is more than 130 years ago")
 
     @staticmethod
     def _clean_diagnosis(diagnosis: str) -> str:
-        cleaned = (diagnosis or "").strip()
-        if not cleaned:
+        diagnosis = (diagnosis or "").strip()
+        if not diagnosis:
             raise ValidationError("diagnosis cannot be empty")
-        return cleaned
+        return diagnosis
 
 
 class VitalsService:
-    def __init__(
-        self,
-        vitals: VitalsRepository | None = None,
-        timeline: TimelineRepository | None = None,
-    ):
-        self.vitals = vitals or VitalsRepository()
-        self.timeline = timeline or TimelineRepository()
+    def __init__(self, vitals=None, timeline=None):
+        self.vitals = vitals or VitalsData()
+        self.timeline = timeline or TimelineData()
 
     @transaction.atomic
     def record(
@@ -207,21 +163,16 @@ class VitalsService:
             details = "; ".join(f"{field}: {message}" for field, message in errors.items())
             raise ValidationError(f"Invalid vitals - {details}")
 
-        # recorded_at is only passed by the seed (to create history); the API always uses "now"
+        # recorded_at is only passed by the seed, to build history; the API always uses now
         recorded_at = recorded_at or timezone.now()
-        vitals = self.vitals.create(
-            patient=patient, recorded_by=actor, recorded_at=recorded_at, **values
-        )
+        vitals = self.vitals.create(patient=patient, recorded_by=actor, recorded_at=recorded_at, **values)
         self.timeline.add(
             patient=patient,
             event_type=EventType.VITALS_RECORDED,
             actor=actor,
             occurred_at=recorded_at,
-            summary=(
-                f"HR {heart_rate}, BP {bp_systolic}/{bp_diastolic}, "
-                f"Temp {values['temperature_c']}°C"
-            ),
-            payload={"vitals_id": vitals.id, **{k: str(v) for k, v in values.items()}},
+            summary=f"HR {heart_rate}, BP {bp_systolic}/{bp_diastolic}, Temp {values['temperature_c']}°C",
+            payload={"vitals_id": vitals.id},
         )
         _audit_after_commit("vitals.recorded", patient_id=patient.id, vitals_id=vitals.id)
         return vitals
@@ -231,13 +182,9 @@ class VitalsService:
 
 
 class MedicationService:
-    def __init__(
-        self,
-        prescriptions: PrescriptionRepository | None = None,
-        timeline: TimelineRepository | None = None,
-    ):
-        self.prescriptions = prescriptions or PrescriptionRepository()
-        self.timeline = timeline or TimelineRepository()
+    def __init__(self, prescriptions=None, timeline=None):
+        self.prescriptions = prescriptions or PrescriptionData()
+        self.timeline = timeline or TimelineData()
 
     @transaction.atomic
     def prescribe(
@@ -251,42 +198,34 @@ class MedicationService:
         frequency: str,
         prescribed_at: datetime | None = None,
     ) -> Prescription:
-        fields = {
-            "drug_name": drug_name.strip(),
-            "dose": dose.strip(),
-            "route": route.strip(),
-            "frequency": frequency.strip(),
-        }
-        empty = [name for name, value in fields.items() if not value]
-        if empty:
-            raise ValidationError(f"Required: {', '.join(empty)}")
         prescription = self.prescriptions.create(
             patient=patient,
             prescribed_by=actor,
             prescribed_at=prescribed_at or timezone.now(),
-            **fields,
+            drug_name=drug_name,
+            dose=dose,
+            route=route,
+            frequency=frequency,
         )
         self.timeline.add(
             patient=patient,
             event_type=EventType.MEDICATION_PRESCRIBED,
             actor=actor,
             occurred_at=prescription.prescribed_at,
-            summary=f"Prescribed {fields['drug_name']} {fields['dose']} {fields['route']}, {fields['frequency']}",
+            summary=f"Prescribed {drug_name} {dose} {route}, {frequency}",
             payload={"prescription_id": prescription.id},
         )
         _audit_after_commit(
             "medication.prescribed",
             patient_id=patient.id,
             prescription_id=prescription.id,
-            drug_name=fields["drug_name"],
-            dose=fields["dose"],
+            drug_name=drug_name,
+            dose=dose,
         )
         return prescription
 
     @transaction.atomic
-    def administer(
-        self, prescription_id: int, actor: User, given_at: datetime | None = None
-    ):
+    def administer(self, prescription_id: int, actor: User, given_at: datetime | None = None):
         prescription = self.prescriptions.get(prescription_id)
         if prescription is None:
             raise NotFoundError(f"Prescription {prescription_id} not found")
@@ -301,10 +240,7 @@ class MedicationService:
             actor=actor,
             occurred_at=administration.given_at,
             summary=f"Given {prescription.drug_name} {prescription.dose}",
-            payload={
-                "prescription_id": prescription.id,
-                "administration_id": administration.id,
-            },
+            payload={"prescription_id": prescription.id},
         )
         _audit_after_commit(
             "medication.administered",
@@ -319,19 +255,12 @@ class MedicationService:
 
 
 class VisitService:
-    def __init__(
-        self,
-        visits: VisitRepository | None = None,
-        timeline: TimelineRepository | None = None,
-    ):
-        self.visits = visits or VisitRepository()
-        self.timeline = timeline or TimelineRepository()
+    def __init__(self, visits=None, timeline=None):
+        self.visits = visits or VisitData()
+        self.timeline = timeline or TimelineData()
 
     @transaction.atomic
     def record(self, patient: Patient, doctor: User, notes: str, visited_at: datetime | None = None):
-        notes = (notes or "").strip()
-        if not notes:
-            raise ValidationError("notes cannot be empty")
         visit = self.visits.create(
             patient=patient, doctor=doctor, notes=notes, visited_at=visited_at or timezone.now()
         )

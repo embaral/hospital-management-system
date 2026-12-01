@@ -1,12 +1,6 @@
-"""
-Structured logging built on the standard library `logging` module.
+"""JSON logging with a request id, user and role on every line.
 
-- Every log line is one JSON object on stdout, ready for docker logs, ELK, Datadog and similar tools.
-- A per-request context (request_id, user, role) is stored in contextvars and
-  added to every record automatically, so code only logs what is specific
-  to the event: `logger.info("medication.prescribed", extra={...})`.
-- Never log passwords, tokens or identifying medical data (names, national IDs,
-  diagnosis text). Use internal ids only.
+Don't log passwords, tokens or patient details (names, IDs, diagnosis) - only internal ids.
 """
 
 import json
@@ -20,7 +14,7 @@ _request_id: ContextVar[str | None] = ContextVar("request_id", default=None)
 _user_id: ContextVar[int | None] = ContextVar("user_id", default=None)
 _role: ContextVar[str | None] = ContextVar("role", default=None)
 
-# Attributes every LogRecord has; anything else came from `extra=` and goes to JSON.
+# fields every LogRecord has; anything else came from extra= and goes into the JSON
 _STANDARD_ATTRS = set(vars(logging.LogRecord("", 0, "", 0, "", (), None))) | {
     "message",
     "asctime",
@@ -33,7 +27,7 @@ request_logger = logging.getLogger("hospital.http")
 
 
 def set_user_context(user_id: int | None, role: str | None) -> None:
-    """Called once the request is authenticated (JWT is resolved inside DRF views)."""
+    # called after the JWT is checked (that happens inside the DRF view)
     _user_id.set(user_id)
     _role.set(role)
 
@@ -70,10 +64,7 @@ class JsonFormatter(logging.Formatter):
 
 
 class RequestContextMiddleware:
-    """
-    Assigns a request id (or reuses an incoming X-Request-ID), returns it in the
-    response header, and writes one `http.request` line per request with its duration.
-    """
+    """Gives each request an id, adds it to the response header and logs the request."""
 
     def __init__(self, get_response):
         self.get_response = get_response

@@ -1,13 +1,8 @@
-"""
-Data-access layer: the only module that runs ORM queries.
-
-Services depend on these classes, not on the ORM. They receive them through
-their constructor (Dependency Inversion), so a test can pass a fake instead.
-"""
+"""Data access layer: all database queries live here."""
 
 from collections.abc import Iterable
 
-from django.db.models import Count, Max, Q, QuerySet
+from django.db.models import Max, QuerySet
 
 from hospital.models import (
     MedicationAdministration,
@@ -21,27 +16,16 @@ from hospital.models import (
 )
 
 
-class WardRepository:
+class WardData:
     def list(self) -> QuerySet[Ward]:
         return Ward.objects.all()
 
-    def get(self, ward_id: int) -> Ward | None:
-        return Ward.objects.filter(pk=ward_id).first()
 
-    def get_by_code(self, code: str) -> Ward | None:
-        return Ward.objects.filter(code=code).first()
-
-
-class PatientRepository:
+class PatientData:
     def list_overview(self) -> QuerySet[Patient]:
-        """All patients with the at-a-glance fields the main page needs, in one query."""
+        # one query for the main page: patient + ward + time of last vitals
         return Patient.objects.select_related("ward").annotate(
-            last_vitals_at=Max("vitals__recorded_at"),
-            active_medications=Count(
-                "prescriptions",
-                filter=Q(prescriptions__status=Prescription.Status.ACTIVE),
-                distinct=True,
-            ),
+            last_vitals_at=Max("vitals__recorded_at")
         )
 
     def get(self, patient_id: int) -> Patient | None:
@@ -61,20 +45,18 @@ class PatientRepository:
         return patient
 
     def delete(self, patient: Patient) -> None:
-        # Vitals, prescriptions, visits and timeline events go with it (ON DELETE CASCADE).
-        patient.delete()
+        patient.delete()  # vitals, prescriptions, visits and timeline are deleted with it
 
 
-class VitalsRepository:
+class VitalsData:
     def create(self, **fields) -> Vitals:
         return Vitals.objects.create(**fields)
 
     def latest_for(self, patient: Patient) -> Vitals | None:
-        # Latest by when it was measured, not when it was entered.
         return patient.vitals.order_by("-recorded_at", "-id").first()
 
 
-class PrescriptionRepository:
+class PrescriptionData:
     def create(self, **fields) -> Prescription:
         return Prescription.objects.create(**fields)
 
@@ -88,12 +70,12 @@ class PrescriptionRepository:
         return MedicationAdministration.objects.create(**fields)
 
 
-class VisitRepository:
+class VisitData:
     def create(self, **fields) -> Visit:
         return Visit.objects.create(**fields)
 
 
-class TimelineRepository:
+class TimelineData:
     def add(self, **fields) -> TimelineEvent:
         return TimelineEvent.objects.create(**fields)
 
@@ -101,6 +83,6 @@ class TimelineRepository:
         return list(patient.timeline.select_related("actor")[:limit])
 
 
-class UserRepository:
+class UserData:
     def get_by_username(self, username: str) -> User | None:
         return User.objects.filter(username=username).first()
