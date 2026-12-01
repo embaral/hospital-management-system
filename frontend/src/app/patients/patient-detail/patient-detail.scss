@@ -1,10 +1,3 @@
-.back {
-  display: inline-block;
-  margin-bottom: 8px;
-  color: var(--mat-sys-primary);
-  text-decoration: none;
-}
-
 .header {
   display: flex;
   justify-content: space-between;
@@ -12,7 +5,7 @@
 
   .delete {
     margin-left: 8px;
-    color: #b42318;
+    color: var(--color-danger);
   }
 
   h1 {
@@ -25,13 +18,7 @@
 }
 
 mat-card {
-  padding: 16px;
   margin-bottom: 16px;
-
-  h2 {
-    margin: 0 0 12px;
-    font-size: 18px;
-  }
 }
 
 .grid {
@@ -51,7 +38,7 @@ dl {
   margin: 0;
 
   dt {
-    color: #6b7280;
+    color: var(--color-muted);
   }
 
   dd {
@@ -68,7 +55,7 @@ dl {
 
 .label {
   font-size: 13px;
-  color: #6b7280;
+  color: var(--color-muted);
 }
 
 .diagnosis {
@@ -96,26 +83,8 @@ dl {
   margin: 4px 0 0;
 }
 
-table {
-  width: 100%;
-  border-collapse: collapse;
-
-  th,
-  td {
-    text-align: left;
-    padding: 8px;
-    border-bottom: 1px solid #e5e7eb;
-  }
-
-  th {
-    font-weight: 500;
-    color: #6b7280;
-    font-size: 13px;
-  }
-
-  .actions {
-    text-align: right;
-  }
+table .actions {
+  text-align: right;
 }
 
 .timeline {
@@ -127,11 +96,11 @@ table {
     display: flex;
     gap: 16px;
     padding: 8px 0;
-    border-bottom: 1px solid #f0f1f3;
+    border-bottom: 1px solid var(--color-border);
   }
 
   .time {
     flex: 0 0 110px;
-    color: #6b7280;
+    color: var(--color-muted);
   }
 }

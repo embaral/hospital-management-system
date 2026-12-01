@@ -34,17 +34,9 @@
 
 .ward {
   margin-bottom: 16px;
-  padding: 16px;
-
-  h2 {
-    margin: 0 0 8px;
-    font-size: 18px;
-  }
 }
 
 table {
-  width: 100%;
-  border-collapse: collapse;
   table-layout: fixed; // same column widths in every ward
 
   th:nth-child(1) {
@@ -60,25 +52,12 @@ table {
     width: 18%;
   }
 
-  th,
-  td {
-    text-align: left;
-    padding: 10px 8px;
-    border-bottom: 1px solid #e5e7eb;
-  }
-
-  th {
-    font-weight: 500;
-    color: #6b7280;
-    font-size: 13px;
-  }
-
   tbody tr {
     cursor: pointer;
 
     &:hover,
     &:focus {
-      background: #f3f6fb;
+      background: var(--color-hover);
       outline: none;
     }
   }
@@ -93,7 +72,12 @@ table {
   height: 14px;
   margin: 14px 0;
   border-radius: 4px;
-  background: linear-gradient(90deg, #eceef1 25%, #f6f7f9 50%, #eceef1 75%);
+  background: linear-gradient(
+    90deg,
+    var(--color-border) 25%,
+    var(--color-subtle-bg) 50%,
+    var(--color-border) 75%
+  );
   background-size: 200% 100%;
   animation: shimmer 1.2s infinite;
 

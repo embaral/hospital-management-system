@@ -1,8 +1,8 @@
 <div class="page">
-  <a [routerLink]="isEdit ? ['/patients', patientId] : '/'" class="back">← Back</a>
+  <a [routerLink]="isEdit ? ['/patients', patientId] : '/'" class="back-link">← Back</a>
   <h1>{{ isEdit ? 'Edit patient' : 'New patient' }}</h1>
 
-  <mat-card>
+  <mat-card class="card">
     <form [formGroup]="form" (ngSubmit)="submit()">
       <div class="fields">
         <mat-form-field appearance="outline">

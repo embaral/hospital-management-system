@@ -29,7 +29,7 @@
         <p class="muted">Loading all wards, this can take a few seconds...</p>
       }
       @for (i of [1, 2, 3]; track i) {
-        <mat-card class="ward skeleton">
+        <mat-card class="card ward skeleton">
           <div class="line title"></div>
           <div class="line"></div>
           <div class="line"></div>
@@ -55,14 +55,14 @@
     </div>
 
     @for (group of visibleWards(); track group.ward.id) {
-      <mat-card class="ward">
+      <mat-card class="card ward">
         <h2>
           {{ group.ward.name }}
           <span class="muted">({{ group.patients.length }})</span>
         </h2>
 
         @if (group.patients.length) {
-          <table>
+          <table class="table">
             <thead>
               <tr>
                 <th>Name</th>
