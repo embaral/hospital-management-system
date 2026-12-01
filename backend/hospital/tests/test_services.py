@@ -1,0 +1,173 @@
+"""Service layer: business rules, timeline events and audit logs."""
+
+from datetime import date, timedelta
+from decimal import Decimal
+
+import pytest
+from django.utils import timezone
+
+from hospital.domain.exceptions import ConflictError, NotFoundError, ValidationError
+from hospital.models import Patient, Prescription, TimelineEvent, User, Vitals, Ward
+from hospital.services import MedicationService, PatientService, VitalsService
+
+pytestmark = pytest.mark.django_db
+
+
+@pytest.fixture
+def ward():
+    return Ward.objects.create(code="ER", name="Emergency")
+
+
+@pytest.fixture
+def doctor():
+    return User.objects.create_user("doc", password="x", role="doctor")
+
+
+@pytest.fixture
+def nurse():
+    return User.objects.create_user("nurse", password="x", role="nurse")
+
+
+@pytest.fixture
+def secretary():
+    return User.objects.create_user("sec", password="x", role="secretary")
+
+
+def patient_fields(ward, **overrides):
+    return {
+        "national_id": "123456782",
+        "first_name": "Dana",
+        "last_name": "Levi",
+        "sex": "F",
+        "birth_date": date(1990, 1, 1),
+        "health_plan": "clalit",
+        "ward": ward,
+        "diagnosis": "Pneumonia",
+        **overrides,
+    }
+
+
+@pytest.fixture
+def patient(ward, secretary):
+    return PatientService().create(secretary, **patient_fields(ward))
+
+
+VITALS = {"heart_rate": 80, "bp_systolic": 120, "bp_diastolic": 80, "temperature_c": Decimal("37.0")}
+
+
+# --- patients -----------------------------------------------------------------------
+def test_create_patient_adds_admitted_event(patient):
+    assert list(patient.timeline.values_list("event_type", flat=True)) == ["admitted"]
+
+
+def test_duplicate_national_id_conflicts(patient, ward, secretary):
+    with pytest.raises(ConflictError):
+        PatientService().create(secretary, **patient_fields(ward, first_name="Other"))
+
+
+def test_invalid_national_id_rejected(ward, secretary):
+    with pytest.raises(ValidationError):
+        PatientService().create(secretary, **patient_fields(ward, national_id="123456789"))
+
+
+def test_birth_date_in_future_rejected(ward, secretary):
+    future = timezone.localdate() + timedelta(days=1)
+    with pytest.raises(ValidationError):
+        PatientService().create(secretary, **patient_fields(ward, birth_date=future))
+
+
+def test_blank_diagnosis_rejected(ward, secretary):
+    with pytest.raises(ValidationError):
+        PatientService().create(secretary, **patient_fields(ward, diagnosis="   "))
+
+
+def test_update_cannot_change_diagnosis(patient, secretary):
+    with pytest.raises(ValidationError):
+        PatientService().update(patient.id, secretary, diagnosis="Something else")
+
+
+def test_moving_ward_is_recorded_in_timeline(patient, secretary):
+    icu = Ward.objects.create(code="ICU", name="Intensive Care")
+    PatientService().update(patient.id, secretary, ward=icu)
+    assert patient.timeline.filter(event_type="ward_changed").exists()
+
+
+def test_change_diagnosis_records_previous_value(patient, doctor):
+    PatientService().change_diagnosis(patient.id, doctor, "  Sepsis ")
+    patient.refresh_from_db()
+    event = patient.timeline.get(event_type="diagnosis_changed")
+    assert patient.diagnosis == "Sepsis"
+    assert event.payload == {"previous": "Pneumonia", "current": "Sepsis"}
+
+
+def test_delete_patient_removes_related_records(patient, doctor, nurse):
+    VitalsService().record(patient, nurse, **VITALS)
+    MedicationService().prescribe(patient, doctor, drug_name="A", dose="1", route="PO", frequency="d")
+    PatientService().delete(patient.id, doctor)
+    assert not Patient.objects.exists()
+    assert not Vitals.objects.exists()
+    assert not Prescription.objects.exists()
+    assert not TimelineEvent.objects.exists()
+
+
+def test_get_missing_patient_raises_not_found():
+    with pytest.raises(NotFoundError):
+        PatientService().get(999)
+
+
+def test_overview_includes_empty_wards(patient):
+    Ward.objects.create(code="PED", name="Pediatrics")
+    groups = {g.ward.code: len(g.patients) for g in PatientService().overview_by_ward()}
+    assert groups == {"ER": 1, "PED": 0}
+
+
+# --- vitals -------------------------------------------------------------------------
+def test_latest_vitals_uses_measurement_time_not_entry_order(patient, nurse):
+    service = VitalsService()
+    newer = service.record(patient, nurse, **VITALS, recorded_at=timezone.now() - timedelta(hours=1))
+    service.record(patient, nurse, **VITALS, recorded_at=timezone.now() - timedelta(hours=5))
+    assert service.latest(patient) == newer
+
+
+def test_vitals_in_future_rejected(patient, nurse):
+    with pytest.raises(ValidationError):
+        VitalsService().record(patient, nurse, **VITALS, recorded_at=timezone.now() + timedelta(hours=1))
+
+
+def test_abnormal_vitals_are_stored_and_flagged(patient, nurse):
+    vitals = VitalsService().record(patient, nurse, **{**VITALS, "temperature_c": Decimal("39.4")})
+    assert vitals.is_abnormal
+
+
+# --- medications --------------------------------------------------------------------
+def test_administer_creates_record_timeline_event_and_audit_log(patient, doctor, nurse, caplog, django_capture_on_commit_callbacks):
+    service = MedicationService()
+    prescription = service.prescribe(
+        patient, doctor, drug_name="Ceftriaxone", dose="1 g", route="IV", frequency="daily"
+    )
+    with caplog.at_level("INFO", logger="hospital.audit"):
+        with django_capture_on_commit_callbacks(execute=True):
+            administration = service.administer(prescription.id, nurse)
+
+    assert administration.given_by == nurse
+    assert patient.timeline.filter(event_type="medication_given").exists()
+    record = next(r for r in caplog.records if r.getMessage() == "medication.administered")
+    assert record.administration_id == administration.id
+
+
+def test_cannot_give_discontinued_medication(patient, doctor, nurse):
+    service = MedicationService()
+    prescription = service.prescribe(patient, doctor, drug_name="A", dose="1", route="PO", frequency="d")
+    prescription.status = Prescription.Status.DISCONTINUED
+    prescription.save()
+    with pytest.raises(ConflictError):
+        service.administer(prescription.id, nurse)
+
+
+def test_timeline_is_newest_first_with_stable_order(patient, nurse):
+    same_time = timezone.now() - timedelta(minutes=5)
+    first = VitalsService().record(patient, nurse, **VITALS, recorded_at=same_time)
+    second = VitalsService().record(patient, nurse, **VITALS, recorded_at=same_time)
+    events = PatientService().timeline_for(patient.id)
+    vitals_ids = [e.payload["vitals_id"] for e in events if e.event_type == "vitals_recorded"]
+    assert vitals_ids == [second.id, first.id]
