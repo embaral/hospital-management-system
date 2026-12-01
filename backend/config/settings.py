@@ -22,7 +22,6 @@ INSTALLED_APPS = [
     "django.contrib.messages",
     "django.contrib.staticfiles",
     "rest_framework",
-    "drf_spectacular",
     "hospital",
 ]
 
@@ -90,12 +89,13 @@ DEFAULT_AUTO_FIELD = "django.db.models.BigAutoField"
 # --- REST framework -----------------------------------------------------------
 REST_FRAMEWORK = {
     "DEFAULT_AUTHENTICATION_CLASSES": [
-        "rest_framework_simplejwt.authentication.JWTAuthentication",
+        "hospital.api.permissions.LoggingJWTAuthentication",
     ],
+    # Deny by default: every view must declare what it requires (see ProtectedView).
     "DEFAULT_PERMISSION_CLASSES": [
-        "rest_framework.permissions.IsAuthenticated",
+        "hospital.api.permissions.RolePermission",
     ],
-    "DEFAULT_SCHEMA_CLASS": "drf_spectacular.openapi.AutoSchema",
+    "UNAUTHENTICATED_USER": None,
     "EXCEPTION_HANDLER": "hospital.api.exceptions.api_exception_handler",
 }
 
@@ -104,12 +104,6 @@ SIMPLE_JWT = {
     "AUTH_HEADER_TYPES": ("Bearer",),
     "ALGORITHM": "HS256",
     "SIGNING_KEY": os.environ.get("JWT_SIGNING_KEY", SECRET_KEY),
-}
-
-SPECTACULAR_SETTINGS = {
-    "TITLE": "Hospital Management API",
-    "DESCRIPTION": "Patients, vitals, medications and timeline, with role-based permissions.",
-    "VERSION": "1.0.0",
 }
 
 # --- Simulated slow endpoint ----------------------------------------------------
@@ -140,7 +134,8 @@ LOGGING = {
     "loggers": {
         # send django's own logs through our JSON handler
         "django": {"handlers": [], "level": LOG_LEVEL, "propagate": True},
-        "django.request": {"level": "ERROR"},
+        # we log 5xx ourselves (http.unhandled_error, with request_id)
+        "django.request": {"level": "CRITICAL"},
         "django.server": {"level": "WARNING"},
     },
 }

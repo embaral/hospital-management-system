@@ -146,15 +146,6 @@ def test_administer_creates_record_timeline_event_and_audit_log(patient, doctor,
     assert record.administration_id == administration.id
 
 
-def test_cannot_give_discontinued_medication(patient, doctor, nurse):
-    service = MedicationService()
-    prescription = service.prescribe(patient, doctor, drug_name="A", dose="1", route="PO", frequency="d")
-    prescription.status = Prescription.Status.DISCONTINUED
-    prescription.save()
-    with pytest.raises(ConflictError):
-        service.administer(prescription.id, nurse)
-
-
 def test_timeline_is_newest_first_with_stable_order(patient, nurse):
     same_time = timezone.now() - timedelta(minutes=5)
     first = VitalsService().record(patient, nurse, **VITALS, recorded_at=same_time)

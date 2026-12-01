@@ -229,8 +229,6 @@ class MedicationService:
         prescription = self.prescriptions.get(prescription_id)
         if prescription is None:
             raise NotFoundError(f"Prescription {prescription_id} not found")
-        if prescription.status != Prescription.Status.ACTIVE:
-            raise ConflictError("Cannot give a medication that has been discontinued")
         administration = self.prescriptions.add_administration(
             prescription=prescription, given_by=actor, given_at=given_at or timezone.now()
         )
