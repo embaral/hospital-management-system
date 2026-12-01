@@ -1,9 +1,4 @@
-"""
-Django settings for the hospital management system.
-
-All environment-specific values come from environment variables so the same
-code runs locally, in docker-compose and in tests. See `.env.example`.
-"""
+"""Django settings. Environment-specific values come from env vars (see .env.example)."""
 
 import os
 from datetime import timedelta
@@ -18,11 +13,7 @@ def env_bool(name: str, default: bool = False) -> bool:
 
 SECRET_KEY = os.environ.get("DJANGO_SECRET_KEY", "dev-only-insecure-key-change-me-in-production")
 DEBUG = env_bool("DJANGO_DEBUG", True)
-ALLOWED_HOSTS = [
-    host.strip()
-    for host in os.environ.get("DJANGO_ALLOWED_HOSTS", "localhost,127.0.0.1,0.0.0.0,backend").split(",")
-    if host.strip()
-]
+ALLOWED_HOSTS = os.environ.get("DJANGO_ALLOWED_HOSTS", "localhost,127.0.0.1,0.0.0.0,backend").split(",")
 
 INSTALLED_APPS = [
     "django.contrib.admin",
@@ -39,7 +30,7 @@ INSTALLED_APPS = [
 MIDDLEWARE = [
     "hospital.logging_utils.RequestContextMiddleware",
     "django.middleware.security.SecurityMiddleware",
-    # Serves static files (Django admin CSS) under gunicorn, which does not serve them itself.
+    # gunicorn doesn't serve static files (admin CSS)
     "whitenoise.middleware.WhiteNoiseMiddleware",
     "django.contrib.sessions.middleware.SessionMiddleware",
     "django.middleware.common.CommonMiddleware",
@@ -69,8 +60,7 @@ TEMPLATES = [
 WSGI_APPLICATION = "config.wsgi.application"
 
 # --- Database -----------------------------------------------------------------
-# PostgreSQL when POSTGRES_DB is set (docker-compose), SQLite otherwise
-# (quick local runs and the test suite).
+# Postgres in docker-compose, SQLite for tests and quick local runs
 if os.environ.get("POSTGRES_DB"):
     DATABASES = {
         "default": {
@@ -92,15 +82,14 @@ else:
 
 AUTH_USER_MODEL = "hospital.User"
 
-# Applied by admin forms and createsuperuser only. The seed sets demo passwords
-# (e.g. "doctor123") directly, so the common/numeric validators are left out on purpose.
+# only used by admin forms; the seed sets the demo passwords directly
 AUTH_PASSWORD_VALIDATORS = [
     {"NAME": "django.contrib.auth.password_validation.UserAttributeSimilarityValidator"},
     {"NAME": "django.contrib.auth.password_validation.MinimumLengthValidator"},
 ]
 
 LANGUAGE_CODE = "en-us"
-TIME_ZONE = "UTC"  # stored in UTC; the frontend displays local time
+TIME_ZONE = "UTC"
 USE_I18N = True
 USE_TZ = True
 
@@ -134,13 +123,12 @@ SPECTACULAR_SETTINGS = {
 }
 
 # --- Simulated slow endpoint ----------------------------------------------------
-# The patient list endpoint sleeps this long to simulate a heavy overview query.
 PATIENT_LIST_DELAY_MS = int(os.environ.get("PATIENT_LIST_DELAY_MS", "3000"))
-# Fraction (0-1) of patient list requests that fail with 503, to demo error handling.
+# 0-1, share of requests that fail with 503
 PATIENT_LIST_FAILURE_RATE = float(os.environ.get("PATIENT_LIST_FAILURE_RATE", "0"))
 
 # --- Logging ------------------------------------------------------------------
-# Standard library `logging`, one JSON object per line on stdout.
+# JSON lines to stdout
 LOG_LEVEL = os.environ.get("LOG_LEVEL", "INFO")
 LOGGING = {
     "version": 1,
@@ -160,16 +148,14 @@ LOGGING = {
     },
     "root": {"handlers": ["stdout"], "level": LOG_LEVEL},
     "loggers": {
-        # Replace Django's default console/mail handlers; records propagate to our JSON root handler.
+        # send django's own logs through our JSON handler
         "django": {"handlers": [], "level": LOG_LEVEL, "propagate": True},
-        # Our own request log replaces Django's default one.
         "django.request": {"level": "ERROR"},
         "django.server": {"level": "WARNING"},
     },
 }
 
-# --- Safety check -------------------------------------------------------------------
-# The defaults above are for local demo use only. Outside DEBUG, refuse to start with them.
+# don't run with the demo keys outside debug
 if not DEBUG and SECRET_KEY.startswith("dev-only"):
     from django.core.exceptions import ImproperlyConfigured
 
