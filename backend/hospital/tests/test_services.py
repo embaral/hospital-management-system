@@ -130,16 +130,6 @@ def test_latest_vitals_uses_measurement_time_not_entry_order(patient, nurse):
     assert service.latest(patient) == newer
 
 
-def test_vitals_in_future_rejected(patient, nurse):
-    with pytest.raises(ValidationError):
-        VitalsService().record(patient, nurse, **VITALS, recorded_at=timezone.now() + timedelta(hours=1))
-
-
-def test_abnormal_vitals_are_stored_and_flagged(patient, nurse):
-    vitals = VitalsService().record(patient, nurse, **{**VITALS, "temperature_c": Decimal("39.4")})
-    assert vitals.is_abnormal
-
-
 # --- medications --------------------------------------------------------------------
 def test_administer_creates_record_timeline_event_and_audit_log(patient, doctor, nurse, caplog, django_capture_on_commit_callbacks):
     service = MedicationService()

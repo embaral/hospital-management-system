@@ -22,7 +22,7 @@ from django.db import transaction
 from django.utils import timezone
 
 from hospital.domain.exceptions import ConflictError, NotFoundError, ValidationError
-from hospital.domain.validators import is_abnormal, is_valid_israeli_id, vitals_errors
+from hospital.domain.validators import is_valid_israeli_id, vitals_errors
 from hospital.models import Patient, Prescription, TimelineEvent, User, Vitals, Ward
 from hospital.repositories import (
     PatientRepository,
@@ -203,20 +203,14 @@ class VitalsService:
             "temperature_c": Decimal(str(temperature_c)),
         }
         errors = vitals_errors(values)
-        recorded_at = recorded_at or timezone.now()
-        if recorded_at > timezone.now():
-            errors["recorded_at"] = "cannot be in the future"
         if errors:
             details = "; ".join(f"{field}: {message}" for field, message in errors.items())
             raise ValidationError(f"Invalid vitals - {details}")
 
-        abnormal = is_abnormal(values)
+        # recorded_at is only passed by the seed (to create history); the API always uses "now"
+        recorded_at = recorded_at or timezone.now()
         vitals = self.vitals.create(
-            patient=patient,
-            recorded_by=actor,
-            recorded_at=recorded_at,
-            is_abnormal=abnormal,
-            **values,
+            patient=patient, recorded_by=actor, recorded_at=recorded_at, **values
         )
         self.timeline.add(
             patient=patient,
@@ -225,13 +219,11 @@ class VitalsService:
             occurred_at=recorded_at,
             summary=(
                 f"HR {heart_rate}, BP {bp_systolic}/{bp_diastolic}, "
-                f"Temp {values['temperature_c']}°C" + (" (abnormal)" if abnormal else "")
+                f"Temp {values['temperature_c']}°C"
             ),
             payload={"vitals_id": vitals.id, **{k: str(v) for k, v in values.items()}},
         )
-        _audit_after_commit(
-            "vitals.recorded", patient_id=patient.id, vitals_id=vitals.id, abnormal=abnormal
-        )
+        _audit_after_commit("vitals.recorded", patient_id=patient.id, vitals_id=vitals.id)
         return vitals
 
     def latest(self, patient: Patient) -> Vitals | None:

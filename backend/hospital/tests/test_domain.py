@@ -8,7 +8,6 @@ import pytest
 from hospital.domain.roles import Permission, Role, has_permission, permissions_for
 from hospital.domain.validators import (
     age_on,
-    is_abnormal,
     is_valid_israeli_id,
     israeli_id_check_digit,
     vitals_errors,
@@ -68,14 +67,13 @@ def test_age_on(birth, today, expected):
 
 
 # --- vitals -------------------------------------------------------------------------
-NORMAL_VITALS = {
+VALID_VITALS = {
     "heart_rate": 72, "bp_systolic": 120, "bp_diastolic": 80, "temperature_c": Decimal("36.8"),
 }
 
 
-def test_normal_vitals_have_no_errors_and_are_not_abnormal():
-    assert vitals_errors(NORMAL_VITALS) == {}
-    assert not is_abnormal(NORMAL_VITALS)
+def test_valid_vitals_have_no_errors():
+    assert vitals_errors(VALID_VITALS) == {}
 
 
 @pytest.mark.parametrize(
@@ -83,15 +81,9 @@ def test_normal_vitals_have_no_errors_and_are_not_abnormal():
     [("heart_rate", 300), ("heart_rate", 10), ("temperature_c", Decimal("50")), ("bp_diastolic", 5)],
 )
 def test_implausible_vitals_are_rejected(field, value):
-    assert field in vitals_errors({**NORMAL_VITALS, field: value})
+    assert field in vitals_errors({**VALID_VITALS, field: value})
 
 
 def test_systolic_must_be_above_diastolic():
-    errors = vitals_errors({**NORMAL_VITALS, "bp_systolic": 80, "bp_diastolic": 90})
+    errors = vitals_errors({**VALID_VITALS, "bp_systolic": 80, "bp_diastolic": 90})
     assert "bp_systolic" in errors
-
-
-def test_fever_is_plausible_but_abnormal():
-    fever = {**NORMAL_VITALS, "temperature_c": Decimal("39.5")}
-    assert vitals_errors(fever) == {}
-    assert is_abnormal(fever)
