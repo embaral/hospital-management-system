@@ -8,7 +8,7 @@ from django.conf import settings
 from django.contrib.auth import authenticate
 from rest_framework import status
 from rest_framework.exceptions import APIException
-from rest_framework.permissions import AllowAny, IsAuthenticated
+from rest_framework.permissions import AllowAny
 from rest_framework.response import Response
 from rest_framework.views import APIView
 from rest_framework_simplejwt.tokens import AccessToken
@@ -79,13 +79,6 @@ class LoginView(APIView):
             extra={"username": user.username, "client_ip": _client_ip(request)},
         )
         return Response({"access_token": str(token), "user": s.UserSerializer(user).data})
-
-
-class MeView(APIView):
-    permission_classes = [IsAuthenticated]
-
-    def get(self, request):
-        return Response(s.UserSerializer(request.user).data)
 
 
 # --- wards & patients -------------------------------------------------------------

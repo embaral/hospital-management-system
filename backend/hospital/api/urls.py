@@ -4,7 +4,6 @@ from hospital.api import views
 
 urlpatterns = [
     path("auth/login", views.LoginView.as_view()),
-    path("auth/me", views.MeView.as_view()),
     path("wards", views.WardListView.as_view()),
     path("patients", views.PatientCollectionView.as_view()),
     path("patients/<int:patient_id>", views.PatientDetailView.as_view()),

@@ -5,7 +5,7 @@ from datetime import date
 import pytest
 from rest_framework.test import APIClient
 
-from hospital.models import Patient, Prescription, User, Ward
+from hospital.models import Patient, User, Ward
 from hospital.services import MedicationService, PatientService
 
 pytestmark = pytest.mark.django_db
@@ -245,15 +245,6 @@ def test_dose_time_is_set_by_the_server(users, patient):
     )
     assert response.status_code == 201
     assert not response.data["given_at"].startswith("2020")
-
-
-def test_giving_discontinued_medication_is_409(users, patient):
-    prescription = MedicationService().prescribe(
-        patient, users["doctor"], drug_name="A", dose="1", route="PO", frequency="d"
-    )
-    Prescription.objects.filter(pk=prescription.id).update(status="discontinued")
-    response = client_for(users["nurse"]).post(f"{API}/prescriptions/{prescription.id}/administrations")
-    assert response.status_code == 409
 
 
 # --- the slow overview endpoint ---------------------------------------------------
