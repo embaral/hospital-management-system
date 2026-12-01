@@ -17,8 +17,10 @@
   }
 }
 
-mat-card {
-  margin-bottom: 16px;
+.sections {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
 }
 
 .grid {
@@ -28,79 +30,5 @@ mat-card {
 
   @media (max-width: 800px) {
     grid-template-columns: 1fr;
-  }
-}
-
-dl {
-  display: grid;
-  grid-template-columns: 110px 1fr;
-  gap: 8px;
-  margin: 0;
-
-  dt {
-    color: var(--color-muted);
-  }
-
-  dd {
-    margin: 0;
-  }
-}
-
-.row {
-  display: flex;
-  align-items: flex-start;
-  justify-content: space-between;
-  gap: 16px;
-}
-
-.label {
-  font-size: 13px;
-  color: var(--color-muted);
-}
-
-.diagnosis {
-  margin: 4px 0 0;
-  font-size: 18px;
-}
-
-.vitals {
-  margin-top: 20px;
-}
-
-.vitals-values {
-  display: flex;
-  gap: 24px;
-  margin-top: 4px;
-  font-size: 15px;
-
-  strong {
-    font-size: 20px;
-  }
-}
-
-.small {
-  font-size: 13px;
-  margin: 4px 0 0;
-}
-
-table .actions {
-  text-align: right;
-}
-
-.timeline {
-  list-style: none;
-  margin: 0;
-  padding: 0;
-
-  li {
-    display: flex;
-    gap: 16px;
-    padding: 8px 0;
-    border-bottom: 1px solid var(--color-border);
-  }
-
-  .time {
-    flex: 0 0 110px;
-    color: var(--color-muted);
   }
 }

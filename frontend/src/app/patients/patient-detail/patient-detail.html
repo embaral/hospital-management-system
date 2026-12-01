@@ -19,158 +19,18 @@
       <mat-progress-bar mode="indeterminate" />
     }
 
-    <div class="grid">
-      <mat-card class="card">
-        <h2>Personal info</h2>
-        <dl>
-          <dt>ID</dt>
-          <dd>{{ p.national_id }}</dd>
-          <dt>Sex</dt>
-          <dd>{{ sexLabels[p.sex] }}</dd>
-          <dt>Age</dt>
-          <dd>{{ p.age }}</dd>
-          <dt>Birth date</dt>
-          <dd>{{ p.birth_date | date: 'd MMM yyyy' }}</dd>
-          <dt>Health plan</dt>
-          <dd>{{ p.health_plan | titlecase }}</dd>
-        </dl>
-      </mat-card>
-
-      <mat-card class="card">
-        <h2>Medical info</h2>
-
-        <div class="row">
-          <div>
-            <span class="label">Diagnosis</span>
-            <p class="diagnosis">{{ p.diagnosis }}</p>
-          </div>
-          @if (auth.can('change_diagnosis')) {
-            <button mat-stroked-button (click)="toggleForm('diagnosis')">Change</button>
-          }
-        </div>
-        @if (openForm() === 'diagnosis') {
-          <app-diagnosis-form
-            [patientId]="p.id"
-            [current]="p.diagnosis"
-            (saved)="onSaved('Diagnosis updated')"
-            (cancelled)="openForm.set(null)"
-          />
-        }
-
-        <div class="row vitals">
-          <div>
-            <span class="label">Latest vitals</span>
-            @if (p.latest_vitals; as v) {
-              <div class="vitals-values">
-                <span
-                  ><strong>{{ v.heart_rate }}</strong> bpm</span
-                >
-                <span
-                  ><strong>{{ v.bp_systolic }}/{{ v.bp_diastolic }}</strong> mmHg</span
-                >
-                <span
-                  ><strong>{{ v.temperature_c }}</strong> °C</span
-                >
-              </div>
-              <p class="muted small">
-                {{ v.recorded_at | date: 'd MMM, HH:mm' }}
-                @if (v.recorded_by) {
-                  by {{ v.recorded_by.name }}
-                }
-              </p>
-            } @else {
-              <p class="muted">No vitals recorded yet.</p>
-            }
-          </div>
-          @if (auth.can('record_vitals')) {
-            <button mat-stroked-button (click)="toggleForm('vitals')">Record vitals</button>
-          }
-        </div>
-        @if (openForm() === 'vitals') {
-          <app-vitals-form
-            [patientId]="p.id"
-            (saved)="onSaved('Vitals recorded')"
-            (cancelled)="openForm.set(null)"
-          />
-        }
-      </mat-card>
+    <div class="sections">
+      <div class="grid">
+        <app-personal-info [patient]="p" />
+        <app-medical-info [patient]="p" (saved)="onSaved($event)" />
+      </div>
+      <app-prescriptions
+        [patientId]="p.id"
+        [prescriptions]="p.prescriptions"
+        (saved)="onSaved($event)"
+      />
+      <app-timeline [patientId]="p.id" [events]="timeline()" (saved)="onSaved($event)" />
     </div>
-
-    <mat-card class="card">
-      <div class="card-header">
-        <h2>Prescriptions</h2>
-        @if (auth.can('prescribe')) {
-          <button mat-stroked-button (click)="toggleForm('prescription')">Prescribe</button>
-        }
-      </div>
-      @if (openForm() === 'prescription') {
-        <app-prescription-form
-          [patientId]="p.id"
-          (saved)="onSaved('Medication prescribed')"
-          (cancelled)="openForm.set(null)"
-        />
-      }
-
-      @if (p.prescriptions.length) {
-        <table class="table">
-          <thead>
-            <tr>
-              <th>Drug</th>
-              <th>Dose</th>
-              <th>Last given</th>
-              <th></th>
-            </tr>
-          </thead>
-          <tbody>
-            @for (rx of p.prescriptions; track rx.id) {
-              <tr>
-                <td>{{ rx.drug_name }}</td>
-                <td>{{ rx.dose }} {{ rx.route }}, {{ rx.frequency }}</td>
-                <td>{{ (rx.last_given_at | date: 'd MMM, HH:mm') ?? 'Not given yet' }}</td>
-                <td class="actions">
-                  @if (auth.can('administer_medication')) {
-                    <button mat-button (click)="markGiven(rx)">Mark as given</button>
-                  }
-                </td>
-              </tr>
-            }
-          </tbody>
-        </table>
-      } @else {
-        <p class="muted">No prescriptions.</p>
-      }
-    </mat-card>
-
-    <mat-card class="card">
-      <div class="card-header">
-        <h2>Timeline</h2>
-        @if (auth.can('record_visit')) {
-          <button mat-stroked-button (click)="toggleForm('visit')">Record visit</button>
-        }
-      </div>
-      @if (openForm() === 'visit') {
-        <app-visit-form
-          [patientId]="p.id"
-          (saved)="onSaved('Visit recorded')"
-          (cancelled)="openForm.set(null)"
-        />
-      }
-      <ul class="timeline">
-        @for (event of timeline(); track event.id) {
-          <li>
-            <span class="time">{{ event.occurred_at | date: 'd MMM, HH:mm' }}</span>
-            <span>
-              {{ event.summary }}
-              @if (event.actor) {
-                <span class="muted"> · {{ event.actor.name }}</span>
-              }
-            </span>
-          </li>
-        } @empty {
-          <li class="muted">No events yet.</li>
-        }
-      </ul>
-    </mat-card>
   } @else if (loading()) {
     <mat-progress-bar mode="indeterminate" />
   } @else if (notFound()) {
