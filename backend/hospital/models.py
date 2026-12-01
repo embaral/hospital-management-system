@@ -52,7 +52,6 @@ class Patient(models.Model):
     # PROTECT: a ward that still has patients cannot be deleted by accident.
     ward = models.ForeignKey(Ward, on_delete=models.PROTECT, related_name="patients")
     diagnosis = models.CharField(max_length=255)
-    admitted_at = models.DateTimeField(default=timezone.now)
     created_at = models.DateTimeField(auto_now_add=True)
     updated_at = models.DateTimeField(auto_now=True)
 
@@ -145,7 +144,6 @@ class TimelineEvent(models.Model):
     """
 
     class EventType(models.TextChoices):
-        ADMITTED = "admitted", "Admitted"
         VITALS_RECORDED = "vitals_recorded", "Vitals recorded"
         MEDICATION_PRESCRIBED = "medication_prescribed", "Medication prescribed"
         MEDICATION_GIVEN = "medication_given", "Medication given"
