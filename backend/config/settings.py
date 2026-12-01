@@ -145,7 +145,8 @@ LOGGING = {
     "loggers": {
         # send django's own logs through our JSON handler
         "django": {"handlers": [], "level": LOG_LEVEL, "propagate": True},
-        "django.request": {"level": "ERROR"},
+        # we log 5xx ourselves (http.unhandled_error, with request_id)
+        "django.request": {"level": "CRITICAL"},
         "django.server": {"level": "WARNING"},
     },
 }

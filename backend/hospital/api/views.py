@@ -1,8 +1,4 @@
-"""
-API layer: maps HTTP to service calls. No business rules and no ORM queries here.
-
-Each view lists the Permission it requires per HTTP method; RolePermission enforces it.
-"""
+"""API views: check permissions, validate input, call a service."""
 
 import logging
 import random
@@ -13,16 +9,16 @@ from django.contrib.auth import authenticate
 from drf_spectacular.utils import extend_schema
 from rest_framework import status
 from rest_framework.exceptions import APIException
-from rest_framework.permissions import AllowAny
+from rest_framework.permissions import AllowAny, IsAuthenticated
 from rest_framework.response import Response
 from rest_framework.views import APIView
 from rest_framework_simplejwt.tokens import AccessToken
 
 from hospital.api import serializers as s
 from hospital.api.permissions import RolePermission
+from hospital.data_access import UserData, WardData
 from hospital.domain.roles import Permission
 from hospital.logging_utils import set_user_context
-from hospital.data_access import UserData, WardData
 from hospital.services import (
     MedicationService,
     PatientService,
@@ -80,7 +76,6 @@ class LoginView(APIView):
 
         set_user_context(user.id, user.role)
         token = AccessToken.for_user(user)
-        token["role"] = user.role
         security.info(
             "auth.login.success",
             extra={"username": user.username, "client_ip": _client_ip(request)},
@@ -88,8 +83,8 @@ class LoginView(APIView):
         return Response({"access_token": str(token), "user": s.UserSerializer(user).data})
 
 
-class MeView(ProtectedView):
-    required_permissions = {"GET": Permission.VIEW_PATIENTS}
+class MeView(APIView):
+    permission_classes = [IsAuthenticated]
 
     @extend_schema(responses=s.UserSerializer)
     def get(self, request):
@@ -106,13 +101,7 @@ class WardListView(ProtectedView):
 
 
 def simulate_slow_overview_query() -> None:
-    """
-    Deliberate delay (and optional random failure) on the patient list endpoint,
-    simulating a heavy aggregation query. Configured with PATIENT_LIST_DELAY_MS and
-    PATIENT_LIST_FAILURE_RATE. It lives in the API layer because it is a demo
-    concern, not business logic. Gunicorn runs several threads, so the sleep does
-    not block other requests.
-    """
+    # simulates a slow overview query (required by the assignment); see PATIENT_LIST_* settings
     time.sleep(settings.PATIENT_LIST_DELAY_MS / 1000)
     if random.random() < settings.PATIENT_LIST_FAILURE_RATE:
         raise ServiceUnavailable()

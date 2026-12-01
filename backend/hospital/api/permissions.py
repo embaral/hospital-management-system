@@ -1,13 +1,4 @@
-"""
-Authentication and authorization for the API layer.
-
-Each view declares which Permission each HTTP method needs:
-
-    class PatientDetailView(APIView):
-        required_permissions = {"GET": Permission.VIEW_PATIENTS, "DELETE": Permission.MANAGE_PATIENTS}
-
-A single permission class (RolePermission) enforces it. Every denial is logged.
-"""
+"""JWT authentication and role-based permission checks."""
 
 import logging
 
@@ -23,7 +14,7 @@ security = logging.getLogger("hospital.security")
 
 
 class LoggingJWTAuthentication(JWTAuthentication):
-    """JWT auth that adds the user to the log context and logs rejected tokens."""
+    """JWT auth that also adds the user to the logs and logs bad tokens."""
 
     def authenticate(self, request):
         try:
@@ -38,26 +29,22 @@ class LoggingJWTAuthentication(JWTAuthentication):
 
 
 class RolePermission(BasePermission):
-    """
-    Allows the request when the user's role grants the permission the view
-    requires for this HTTP method. A method the view does not list is denied.
-
-    The role is read from the database user on every request, not trusted from
-    the token. A role change or a deactivated user takes effect immediately.
-    """
+    """Each view sets required_permissions per HTTP method; methods not listed are denied."""
 
     def has_permission(self, request, view) -> bool:
         user = request.user
         if not (user and user.is_authenticated):
             return False  # DRF turns this into 401 for anonymous users
-        required = getattr(view, "required_permissions", {}).get(request.method)
+        method = "GET" if request.method == "HEAD" else request.method
+        # user.role comes from the DB on every request, so role changes apply immediately
+        required = getattr(view, "required_permissions", {}).get(method)
         allowed = required is not None and has_permission(user.role, required)
         if not allowed:
             security.warning(
                 "auth.permission_denied",
                 extra={
                     "required_permission": str(required) if required else None,
-                    "method": request.method,
+                    "method": method,
                     "path": request.path,
                 },
             )

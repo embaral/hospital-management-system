@@ -102,7 +102,7 @@ class AdministrationSerializer(serializers.Serializer):
     id = serializers.IntegerField(read_only=True)
     prescription_id = serializers.IntegerField(read_only=True)
     given_by = StaffRefSerializer(read_only=True)
-    given_at = serializers.DateTimeField(required=False)
+    given_at = serializers.DateTimeField(read_only=True)
 
 
 class VisitSerializer(serializers.ModelSerializer):
@@ -111,8 +111,7 @@ class VisitSerializer(serializers.ModelSerializer):
     class Meta:
         model = Visit
         fields = ["id", "notes", "visited_at", "doctor"]
-        read_only_fields = ["id", "doctor"]
-        extra_kwargs = {"visited_at": {"required": False}}
+        read_only_fields = ["id", "visited_at", "doctor"]
 
 
 class TimelineEventSerializer(serializers.ModelSerializer):

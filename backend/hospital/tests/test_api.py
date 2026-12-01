@@ -66,7 +66,13 @@ def test_login_failure_is_401_and_logged(users, caplog):
 
 
 def test_requests_without_token_get_401(patient):
-    assert APIClient().get(f"{API}/patients/{patient.id}").status_code == 401
+    response = APIClient().get(f"{API}/patients/{patient.id}")
+    assert response.status_code == 401
+    assert response["WWW-Authenticate"].startswith("Bearer")
+
+
+def test_head_is_treated_like_get(users, patient):
+    assert client_for(users["nurse"]).head(f"{API}/patients/{patient.id}").status_code == 200
 
 
 def test_forged_token_gets_401(patient):
@@ -158,6 +164,28 @@ def test_create_patient_and_get_it_back(users, ward):
     assert detail.data["latest_vitals"] is None
 
 
+def test_secretary_moves_patient_to_another_ward(users, patient):
+    icu = Ward.objects.create(code="ICU", name="Intensive Care")
+    response = client_for(users["secretary"]).patch(f"{API}/patients/{patient.id}", {"ward_id": icu.id})
+    assert response.status_code == 200
+    assert response.data["ward"]["code"] == "ICU"
+    assert patient.timeline.filter(event_type="ward_changed").exists()
+
+
+def test_nurse_cannot_update_patient(users, patient):
+    response = client_for(users["nurse"]).patch(f"{API}/patients/{patient.id}", {"first_name": "X"})
+    assert response.status_code == 403
+
+
+def test_diagnosis_cannot_be_changed_through_patch(users, patient):
+    response = client_for(users["secretary"]).patch(f"{API}/patients/{patient.id}", {"diagnosis": "X"})
+    assert response.status_code == 422
+
+
+def test_timeline_with_negative_limit_is_not_an_error(users, patient):
+    assert client_for(users["nurse"]).get(f"{API}/patients/{patient.id}/timeline?limit=-5").status_code == 200
+
+
 def test_unknown_ward_is_422_not_500(users):
     response = client_for(users["secretary"]).post(
         f"{API}/patients",
@@ -206,6 +234,17 @@ def test_vitals_time_is_set_by_the_server(users, patient):
     )
     assert response.status_code == 201
     assert not response.data["recorded_at"].startswith("2020")
+
+
+def test_dose_time_is_set_by_the_server(users, patient):
+    prescription = MedicationService().prescribe(
+        patient, users["doctor"], drug_name="A", dose="1", route="PO", frequency="d"
+    )
+    response = client_for(users["nurse"]).post(
+        f"{API}/prescriptions/{prescription.id}/administrations", {"given_at": "2020-01-01T00:00:00Z"}
+    )
+    assert response.status_code == 201
+    assert not response.data["given_at"].startswith("2020")
 
 
 def test_giving_discontinued_medication_is_409(users, patient):
