@@ -90,11 +90,13 @@ DEFAULT_AUTO_FIELD = "django.db.models.BigAutoField"
 # --- REST framework -----------------------------------------------------------
 REST_FRAMEWORK = {
     "DEFAULT_AUTHENTICATION_CLASSES": [
-        "rest_framework_simplejwt.authentication.JWTAuthentication",
+        "hospital.api.permissions.LoggingJWTAuthentication",
     ],
+    # Deny by default: every view must declare what it requires (see ProtectedView).
     "DEFAULT_PERMISSION_CLASSES": [
-        "rest_framework.permissions.IsAuthenticated",
+        "hospital.api.permissions.RolePermission",
     ],
+    "UNAUTHENTICATED_USER": None,
     "DEFAULT_SCHEMA_CLASS": "drf_spectacular.openapi.AutoSchema",
     "EXCEPTION_HANDLER": "hospital.api.exceptions.api_exception_handler",
 }
@@ -110,6 +112,9 @@ SPECTACULAR_SETTINGS = {
     "TITLE": "Hospital Management API",
     "DESCRIPTION": "Patients, vitals, medications and timeline, with role-based permissions.",
     "VERSION": "1.0.0",
+    # The docs themselves are public; the endpoints they describe are not.
+    "SERVE_PERMISSIONS": ["rest_framework.permissions.AllowAny"],
+    "SERVE_AUTHENTICATION": [],
 }
 
 # --- Simulated slow endpoint ----------------------------------------------------
