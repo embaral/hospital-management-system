@@ -1,0 +1,29 @@
+.login {
+  display: flex;
+  justify-content: center;
+  padding: 64px 16px;
+}
+
+mat-card {
+  width: 100%;
+  max-width: 380px;
+}
+
+form {
+  display: flex;
+  flex-direction: column;
+  margin-top: 16px;
+}
+
+.demo {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  margin-top: 24px;
+
+  p {
+    width: 100%;
+    margin: 0;
+  }
+}
