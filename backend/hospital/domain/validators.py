@@ -37,7 +37,6 @@ def age_on(birth_date: date, today: date) -> int:
 
 
 # Physiologically plausible ranges. Values outside are rejected as data-entry errors.
-# Values inside but outside the "normal" band are stored and flagged as abnormal.
 @dataclass(frozen=True)
 class Range:
     low: Decimal
@@ -54,13 +53,6 @@ PLAUSIBLE = {
     "temperature_c": Range(Decimal("30.0"), Decimal("45.0")),
 }
 
-NORMAL = {
-    "heart_rate": Range(Decimal(50), Decimal(110)),
-    "bp_systolic": Range(Decimal(90), Decimal(140)),
-    "bp_diastolic": Range(Decimal(60), Decimal(90)),
-    "temperature_c": Range(Decimal("36.0"), Decimal("37.9")),
-}
-
 
 def vitals_errors(values: dict[str, Decimal]) -> dict[str, str]:
     """Return field -> message for every implausible value; empty when valid."""
@@ -73,10 +65,3 @@ def vitals_errors(values: dict[str, Decimal]) -> dict[str, str]:
     if systolic is not None and diastolic is not None and systolic <= diastolic:
         errors["bp_systolic"] = "systolic must be higher than diastolic"
     return errors
-
-
-def is_abnormal(values: dict[str, Decimal]) -> bool:
-    return any(
-        values.get(field) is not None and not normal.contains(Decimal(values[field]))
-        for field, normal in NORMAL.items()
-    )

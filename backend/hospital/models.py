@@ -80,7 +80,6 @@ class Vitals(models.Model):
     # When the measurement was taken; may be earlier than when it was entered.
     recorded_at = models.DateTimeField(default=timezone.now)
     recorded_by = models.ForeignKey(User, on_delete=models.SET_NULL, null=True, related_name="+")
-    is_abnormal = models.BooleanField(default=False)
 
     class Meta:
         verbose_name_plural = "vitals"
