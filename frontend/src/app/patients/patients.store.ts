@@ -60,6 +60,17 @@ export class PatientsStore {
         },
       });
   }
+
+  // after a delete, update the cached list right away instead of waiting for the slow reload
+  removePatient(id: number) {
+    this.wards.update(
+      (wards) =>
+        wards?.map((group) => ({
+          ...group,
+          patients: group.patients.filter((p) => p.id !== id),
+        })) ?? null,
+    );
+  }
 }
 
 // worth retrying: network errors, timeouts and 5xx. 4xx won't fix itself.
