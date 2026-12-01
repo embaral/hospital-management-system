@@ -22,7 +22,7 @@ from hospital.api import serializers as s
 from hospital.api.permissions import RolePermission
 from hospital.domain.roles import Permission
 from hospital.logging_utils import set_user_context
-from hospital.repositories import UserRepository, WardRepository
+from hospital.data_access import UserData, WardData
 from hospital.services import (
     MedicationService,
     PatientService,
@@ -64,7 +64,7 @@ class LoginView(APIView):
         if user is None:
             # Same message for every failure, so callers can't probe which usernames
             # exist. The log keeps the real reason for whoever investigates.
-            exists = UserRepository().get_by_username(username) is not None
+            exists = UserData().get_by_username(username) is not None
             security.warning(
                 "auth.login.failure",
                 extra={
@@ -102,7 +102,7 @@ class WardListView(ProtectedView):
 
     @extend_schema(responses=s.WardSerializer(many=True))
     def get(self, request):
-        return Response(s.WardSerializer(WardRepository().list(), many=True).data)
+        return Response(s.WardSerializer(WardData().list(), many=True).data)
 
 
 def simulate_slow_overview_query() -> None:

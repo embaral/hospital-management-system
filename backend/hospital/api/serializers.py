@@ -58,13 +58,12 @@ class WardSerializer(serializers.ModelSerializer):
 class PatientListItemSerializer(serializers.ModelSerializer):
     age = serializers.IntegerField(read_only=True)
     last_vitals_at = serializers.DateTimeField(read_only=True)
-    active_medications = serializers.IntegerField(read_only=True)
 
     class Meta:
         model = Patient
         fields = [
             "id", "national_id", "first_name", "last_name", "sex", "age",
-            "diagnosis", "last_vitals_at", "active_medications",
+            "diagnosis", "last_vitals_at",
         ]
 
 
