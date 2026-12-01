@@ -1,18 +1,14 @@
 import { HttpClient } from '@angular/common/http';
 import { Injectable, inject } from '@angular/core';
 
-import { Patient, PrescriptionInput, TimelineEvent, VitalsInput, Ward } from '../core/models';
-
-export interface PatientInput {
-  national_id: string;
-  first_name: string;
-  last_name: string;
-  sex: string;
-  birth_date: string;
-  health_plan: string;
-  ward_id: number;
-  diagnosis?: string; // only when creating; doctors change it on the patient page
-}
+import {
+  Patient,
+  PatientInput,
+  PrescriptionInput,
+  TimelineEvent,
+  VitalsInput,
+  Ward,
+} from '../core/models';
 
 @Injectable({ providedIn: 'root' })
 export class PatientApi {

@@ -9,8 +9,8 @@ import { MatInputModule } from '@angular/material/input';
 import { MatSelectModule } from '@angular/material/select';
 
 import { errorMessage } from '../../core/error-message';
-import { Ward } from '../../core/models';
-import { PatientApi, PatientInput } from '../patient-api';
+import { PatientInput, Ward } from '../../core/models';
+import { PatientApi } from '../patient-api';
 import { PatientsStore } from '../patients.store';
 
 const HEALTH_PLANS = ['clalit', 'maccabi', 'meuhedet', 'leumit'];

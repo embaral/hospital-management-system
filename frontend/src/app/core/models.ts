@@ -109,3 +109,14 @@ export interface PrescriptionInput {
   route: string;
   frequency: string;
 }
+
+export interface PatientInput {
+  national_id: string;
+  first_name: string;
+  last_name: string;
+  sex: string;
+  birth_date: string;
+  health_plan: string;
+  ward_id: number;
+  diagnosis?: string; // only when creating; doctors change it on the patient page
+}
