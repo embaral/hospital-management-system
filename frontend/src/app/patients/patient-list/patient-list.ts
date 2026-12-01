@@ -7,6 +7,7 @@ import { MatFormFieldModule } from '@angular/material/form-field';
 import { MatInputModule } from '@angular/material/input';
 import { MatProgressBarModule } from '@angular/material/progress-bar';
 
+import { AuthService } from '../../core/auth.service';
 import { PatientsStore } from '../patients.store';
 
 @Component({
@@ -25,6 +26,7 @@ import { PatientsStore } from '../patients.store';
 })
 export class PatientList implements OnInit, OnDestroy {
   readonly store = inject(PatientsStore);
+  readonly auth = inject(AuthService);
 
   readonly search = signal('');
   readonly showSlowMessage = signal(false);

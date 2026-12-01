@@ -7,6 +7,12 @@
         <h1>{{ p.first_name }} {{ p.last_name }}</h1>
         <p class="muted">{{ p.ward.name }}</p>
       </div>
+      @if (auth.can('manage_patients')) {
+        <div>
+          <a mat-stroked-button [routerLink]="['/patients', p.id, 'edit']">Edit</a>
+          <button mat-button class="delete" (click)="deletePatient(p)">Delete</button>
+        </div>
+      }
     </div>
 
     @if (loading()) {
