@@ -68,7 +68,7 @@ def test_duplicate_national_id_conflicts(patient, ward, secretary):
 
 def test_invalid_national_id_rejected(ward, secretary):
     with pytest.raises(ValidationError):
-        PatientService().create(secretary, **patient_fields(ward, national_id="123456789"))
+        PatientService().create(secretary, **patient_fields(ward, national_id="12345"))
 
 
 def test_birth_date_in_future_rejected(ward, secretary):

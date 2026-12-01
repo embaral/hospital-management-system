@@ -22,7 +22,7 @@ from django.db import transaction
 from django.utils import timezone
 
 from hospital.domain.exceptions import ConflictError, NotFoundError, ValidationError
-from hospital.domain.validators import is_valid_israeli_id, vitals_errors
+from hospital.domain.validators import is_valid_national_id, vitals_errors
 from hospital.models import Patient, Prescription, TimelineEvent, User, Vitals, Ward
 from hospital.repositories import (
     PatientRepository,
@@ -154,8 +154,8 @@ class PatientService:
 
     # --- helpers -------------------------------------------------------------
     def _validate_identity(self, national_id: str, exclude_id: int | None = None) -> None:
-        if not is_valid_israeli_id(national_id):
-            raise ValidationError("national_id is not a valid Israeli ID number")
+        if not is_valid_national_id(national_id):
+            raise ValidationError("national_id must be exactly 9 digits")
         if self.patients.national_id_taken(national_id, exclude_id=exclude_id):
             raise ConflictError("A patient with this national_id already exists")
 

@@ -8,8 +8,7 @@ import pytest
 from hospital.domain.roles import Permission, Role, has_permission, permissions_for
 from hospital.domain.validators import (
     age_on,
-    is_valid_israeli_id,
-    israeli_id_check_digit,
+    is_valid_national_id,
     vitals_errors,
 )
 
@@ -36,19 +35,13 @@ def test_unknown_role_has_no_permissions():
     assert permissions_for("janitor") == frozenset()
 
 
-# --- Israeli ID ---------------------------------------------------------------------
-@pytest.mark.parametrize("value", ["000000018", "123456782", "18"])
-def test_valid_israeli_ids(value):
-    assert is_valid_israeli_id(value)
-
-
-@pytest.mark.parametrize("value", ["123456789", "12345678a", "", "1234567890"])
-def test_invalid_israeli_ids(value):
-    assert not is_valid_israeli_id(value)
-
-
-def test_check_digit_produces_valid_id():
-    assert is_valid_israeli_id("12345678" + israeli_id_check_digit("12345678"))
+# --- national ID -----------------------------------------------------------------
+@pytest.mark.parametrize(
+    "value, expected",
+    [("123456789", True), ("000000018", True), ("12345678", False), ("1234567890", False), ("12345678a", False), ("", False)],
+)
+def test_national_id_is_nine_digits(value, expected):
+    assert is_valid_national_id(value) == expected
 
 
 # --- age ----------------------------------------------------------------------------

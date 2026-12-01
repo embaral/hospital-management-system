@@ -18,7 +18,6 @@ from django.db import transaction
 from django.utils import timezone
 
 from hospital.domain.roles import Role
-from hospital.domain.validators import israeli_id_check_digit
 from hospital.models import Patient, User, Ward
 from hospital.services import MedicationService, PatientService, VisitService, VitalsService
 
@@ -137,11 +136,10 @@ class Command(BaseCommand):
             if age == 0
             else date(today.year - age, rng.randint(1, 12), rng.randint(1, 28))
         )
-        first_eight = f"{rng.randint(10_000_000, 39_999_999)}"
 
         patient = PatientService().create(
             secretary,
-            national_id=first_eight + israeli_id_check_digit(first_eight),
+            national_id=str(rng.randint(100_000_000, 399_999_999)),
             first_name=first,
             last_name=last,
             sex=sex,
