@@ -64,7 +64,7 @@ class PatientListItemSerializer(serializers.ModelSerializer):
         model = Patient
         fields = [
             "id", "national_id", "first_name", "last_name", "sex", "age",
-            "diagnosis", "admitted_at", "last_vitals_at", "active_medications",
+            "diagnosis", "last_vitals_at", "active_medications",
         ]
 
 
@@ -136,7 +136,7 @@ class PatientDetailSerializer(serializers.ModelSerializer):
         model = Patient
         fields = [
             "id", "national_id", "first_name", "last_name", "sex", "birth_date", "age",
-            "health_plan", "ward", "diagnosis", "admitted_at", "latest_vitals", "prescriptions",
+            "health_plan", "ward", "diagnosis", "latest_vitals", "prescriptions",
         ]
 
     def get_latest_vitals(self, patient) -> dict | None:
