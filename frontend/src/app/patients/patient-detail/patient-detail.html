@@ -111,7 +111,6 @@
             <tr>
               <th>Drug</th>
               <th>Dose</th>
-              <th>Status</th>
               <th>Last given</th>
               <th></th>
             </tr>
@@ -121,10 +120,9 @@
               <tr>
                 <td>{{ rx.drug_name }}</td>
                 <td>{{ rx.dose }} {{ rx.route }}, {{ rx.frequency }}</td>
-                <td>{{ rx.status | titlecase }}</td>
                 <td>{{ (rx.last_given_at | date: 'd MMM, HH:mm') ?? 'Not given yet' }}</td>
                 <td class="actions">
-                  @if (auth.can('administer_medication') && rx.status === 'active') {
+                  @if (auth.can('administer_medication')) {
                     <button mat-button (click)="markGiven(rx)">Mark as given</button>
                   }
                 </td>

@@ -66,7 +66,6 @@ export interface Prescription {
   dose: string;
   route: string;
   frequency: string;
-  status: 'active' | 'discontinued';
   prescribed_by: StaffRef | null;
   prescribed_at: string;
   last_given_at: string | null;
