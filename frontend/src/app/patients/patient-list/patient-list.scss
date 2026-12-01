@@ -1,0 +1,107 @@
+.header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  flex-wrap: wrap;
+
+  h1 {
+    margin: 0;
+  }
+}
+
+.search {
+  width: 280px;
+}
+
+.status {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-height: 40px;
+  margin: 12px 0;
+
+  mat-progress-bar {
+    width: 120px;
+  }
+}
+
+.ward {
+  margin-bottom: 16px;
+  padding: 16px;
+
+  h2 {
+    margin: 0 0 8px;
+    font-size: 18px;
+  }
+}
+
+table {
+  width: 100%;
+  border-collapse: collapse;
+  table-layout: fixed; // same column widths in every ward
+
+  th:nth-child(1) {
+    width: 24%;
+  }
+  th:nth-child(2) {
+    width: 16%;
+  }
+  th:nth-child(3) {
+    width: 8%;
+  }
+  th:nth-child(5) {
+    width: 18%;
+  }
+
+  th,
+  td {
+    text-align: left;
+    padding: 10px 8px;
+    border-bottom: 1px solid #e5e7eb;
+  }
+
+  th {
+    font-weight: 500;
+    color: #6b7280;
+    font-size: 13px;
+  }
+
+  tbody tr {
+    cursor: pointer;
+
+    &:hover,
+    &:focus {
+      background: #f3f6fb;
+      outline: none;
+    }
+  }
+}
+
+.message {
+  margin-top: 16px;
+}
+
+// grey placeholder rows while the first load is running
+.skeleton .line {
+  height: 14px;
+  margin: 14px 0;
+  border-radius: 4px;
+  background: linear-gradient(90deg, #eceef1 25%, #f6f7f9 50%, #eceef1 75%);
+  background-size: 200% 100%;
+  animation: shimmer 1.2s infinite;
+
+  &.title {
+    width: 30%;
+    height: 18px;
+  }
+}
+
+@keyframes shimmer {
+  from {
+    background-position: 200% 0;
+  }
+  to {
+    background-position: -200% 0;
+  }
+}
