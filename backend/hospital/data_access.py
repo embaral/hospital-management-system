@@ -1,0 +1,88 @@
+"""Data access layer: all database queries live here."""
+
+from collections.abc import Iterable
+
+from django.db.models import Max, QuerySet
+
+from hospital.models import (
+    MedicationAdministration,
+    Patient,
+    Prescription,
+    TimelineEvent,
+    User,
+    Visit,
+    Vitals,
+    Ward,
+)
+
+
+class WardData:
+    def list(self) -> QuerySet[Ward]:
+        return Ward.objects.all()
+
+
+class PatientData:
+    def list_overview(self) -> QuerySet[Patient]:
+        # one query for the main page: patient + ward + time of last vitals
+        return Patient.objects.select_related("ward").annotate(
+            last_vitals_at=Max("vitals__recorded_at")
+        )
+
+    def get(self, patient_id: int) -> Patient | None:
+        return Patient.objects.select_related("ward").filter(pk=patient_id).first()
+
+    def national_id_taken(self, national_id: str, exclude_id: int | None = None) -> bool:
+        query = Patient.objects.filter(national_id=national_id)
+        if exclude_id is not None:
+            query = query.exclude(pk=exclude_id)
+        return query.exists()
+
+    def create(self, **fields) -> Patient:
+        return Patient.objects.create(**fields)
+
+    def save(self, patient: Patient, fields: Iterable[str]) -> Patient:
+        patient.save(update_fields=[*fields, "updated_at"])
+        return patient
+
+    def delete(self, patient: Patient) -> None:
+        patient.delete()  # vitals, prescriptions, visits and timeline are deleted with it
+
+
+class VitalsData:
+    def create(self, **fields) -> Vitals:
+        return Vitals.objects.create(**fields)
+
+    def latest_for(self, patient: Patient) -> Vitals | None:
+        return patient.vitals.order_by("-recorded_at", "-id").first()
+
+
+class PrescriptionData:
+    def create(self, **fields) -> Prescription:
+        return Prescription.objects.create(**fields)
+
+    def get(self, prescription_id: int) -> Prescription | None:
+        return Prescription.objects.select_related("patient").filter(pk=prescription_id).first()
+
+    def for_patient(self, patient: Patient) -> QuerySet[Prescription]:
+        return patient.prescriptions.annotate(last_given_at=Max("administrations__given_at"))
+
+    def add_administration(self, **fields) -> MedicationAdministration:
+        return MedicationAdministration.objects.create(**fields)
+
+
+class VisitData:
+    def create(self, **fields) -> Visit:
+        return Visit.objects.create(**fields)
+
+
+class TimelineData:
+    def add(self, **fields) -> TimelineEvent:
+        return TimelineEvent.objects.create(**fields)
+
+    def for_patient(self, patient: Patient, limit: int) -> list[TimelineEvent]:
+        return list(patient.timeline.select_related("actor")[:limit])
+
+
+class UserData:
+    def get_by_username(self, username: str) -> User | None:
+        return User.objects.filter(username=username).first()
