@@ -198,6 +198,16 @@ def test_implausible_vitals_are_422(users, patient):
     assert response.status_code == 422
 
 
+def test_vitals_time_is_set_by_the_server(users, patient):
+    response = client_for(users["nurse"]).post(
+        f"{API}/patients/{patient.id}/vitals",
+        {"heart_rate": 80, "bp_systolic": 120, "bp_diastolic": 80, "temperature_c": "37.0",
+         "recorded_at": "2020-01-01T00:00:00Z"},
+    )
+    assert response.status_code == 201
+    assert not response.data["recorded_at"].startswith("2020")
+
+
 def test_giving_discontinued_medication_is_409(users, patient):
     prescription = MedicationService().prescribe(
         patient, users["doctor"], drug_name="A", dose="1", route="PO", frequency="d"

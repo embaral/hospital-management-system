@@ -81,10 +81,9 @@ class VitalsSerializer(serializers.ModelSerializer):
         model = Vitals
         fields = [
             "id", "heart_rate", "bp_systolic", "bp_diastolic", "temperature_c",
-            "recorded_at", "recorded_by", "is_abnormal",
+            "recorded_at", "recorded_by",
         ]
-        read_only_fields = ["id", "recorded_by", "is_abnormal"]
-        extra_kwargs = {"recorded_at": {"required": False}}
+        read_only_fields = ["id", "recorded_at", "recorded_by"]
 
 
 class PrescriptionSerializer(serializers.ModelSerializer):
