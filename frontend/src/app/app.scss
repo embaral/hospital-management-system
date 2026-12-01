@@ -19,8 +19,21 @@ mat-toolbar {
   flex: 1;
 }
 
+// name and role in a rounded chip
 .user {
-  font-size: 14px;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
   margin-right: 8px;
-  text-transform: capitalize;
+  padding: 4px 14px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.15);
+  font-size: 14px;
+  line-height: 1.3;
+
+  .role {
+    font-size: 12px;
+    opacity: 0.8;
+    text-transform: capitalize;
+  }
 }
