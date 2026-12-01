@@ -16,9 +16,13 @@ def env_bool(name: str, default: bool = False) -> bool:
     return os.environ.get(name, str(default)).lower() in {"1", "true", "yes"}
 
 
-SECRET_KEY = os.environ.get("DJANGO_SECRET_KEY", "dev-only-insecure-key-change-me")
+SECRET_KEY = os.environ.get("DJANGO_SECRET_KEY", "dev-only-insecure-key-change-me-in-production")
 DEBUG = env_bool("DJANGO_DEBUG", True)
-ALLOWED_HOSTS = os.environ.get("DJANGO_ALLOWED_HOSTS", "localhost,127.0.0.1,backend").split(",")
+ALLOWED_HOSTS = [
+    host.strip()
+    for host in os.environ.get("DJANGO_ALLOWED_HOSTS", "localhost,127.0.0.1,0.0.0.0,backend").split(",")
+    if host.strip()
+]
 
 INSTALLED_APPS = [
     "django.contrib.admin",
@@ -35,6 +39,8 @@ INSTALLED_APPS = [
 MIDDLEWARE = [
     "hospital.logging_utils.RequestContextMiddleware",
     "django.middleware.security.SecurityMiddleware",
+    # Serves static files (Django admin CSS) under gunicorn, which does not serve them itself.
+    "whitenoise.middleware.WhiteNoiseMiddleware",
     "django.contrib.sessions.middleware.SessionMiddleware",
     "django.middleware.common.CommonMiddleware",
     "django.middleware.csrf.CsrfViewMiddleware",
@@ -86,6 +92,8 @@ else:
 
 AUTH_USER_MODEL = "hospital.User"
 
+# Applied by admin forms and createsuperuser only. The seed sets demo passwords
+# (e.g. "doctor123") directly, so the common/numeric validators are left out on purpose.
 AUTH_PASSWORD_VALIDATORS = [
     {"NAME": "django.contrib.auth.password_validation.UserAttributeSimilarityValidator"},
     {"NAME": "django.contrib.auth.password_validation.MinimumLengthValidator"},
@@ -152,8 +160,17 @@ LOGGING = {
     },
     "root": {"handlers": ["stdout"], "level": LOG_LEVEL},
     "loggers": {
+        # Replace Django's default console/mail handlers; records propagate to our JSON root handler.
+        "django": {"handlers": [], "level": LOG_LEVEL, "propagate": True},
         # Our own request log replaces Django's default one.
         "django.request": {"level": "ERROR"},
         "django.server": {"level": "WARNING"},
     },
 }
+
+# --- Safety check -------------------------------------------------------------------
+# The defaults above are for local demo use only. Outside DEBUG, refuse to start with them.
+if not DEBUG and SECRET_KEY.startswith("dev-only"):
+    from django.core.exceptions import ImproperlyConfigured
+
+    raise ImproperlyConfigured("Set DJANGO_SECRET_KEY (and JWT_SIGNING_KEY) when DJANGO_DEBUG is false")

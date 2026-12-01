@@ -5,3 +5,5 @@ venv
 db.sqlite3
 staticfiles
 .pytest_cache
+.env
+requirements-dev.txt

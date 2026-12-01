@@ -9,7 +9,12 @@ COPY requirements.txt .
 RUN pip install --no-cache-dir -r requirements.txt
 
 COPY . .
-RUN chmod +x entrypoint.sh
+RUN chmod +x entrypoint.sh \
+    && useradd --create-home app \
+    && chown -R app /app
+
+# Run as an unprivileged user, not root.
+USER app
 
 EXPOSE 8000
 ENTRYPOINT ["./entrypoint.sh"]
