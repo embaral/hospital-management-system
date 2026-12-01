@@ -1,21 +1,7 @@
 import { HttpClient } from '@angular/common/http';
 import { Injectable, inject } from '@angular/core';
 
-import { Patient, TimelineEvent } from '../core/models';
-
-export interface VitalsInput {
-  heart_rate: number;
-  bp_systolic: number;
-  bp_diastolic: number;
-  temperature_c: number;
-}
-
-export interface PrescriptionInput {
-  drug_name: string;
-  dose: string;
-  route: string;
-  frequency: string;
-}
+import { Patient, PrescriptionInput, TimelineEvent, VitalsInput } from '../core/models';
 
 @Injectable({ providedIn: 'root' })
 export class PatientApi {

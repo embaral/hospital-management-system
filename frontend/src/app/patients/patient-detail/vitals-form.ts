@@ -5,7 +5,8 @@ import { MatFormFieldModule } from '@angular/material/form-field';
 import { MatInputModule } from '@angular/material/input';
 
 import { errorMessage } from '../../core/error-message';
-import { PatientApi, VitalsInput } from '../patient-api';
+import { VitalsInput } from '../../core/models';
+import { PatientApi } from '../patient-api';
 
 @Component({
   selector: 'app-vitals-form',

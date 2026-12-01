@@ -93,3 +93,19 @@ export interface TimelineEvent {
   summary: string;
   actor: StaffRef | null;
 }
+
+// sent to the API
+
+export interface VitalsInput {
+  heart_rate: number;
+  bp_systolic: number;
+  bp_diastolic: number;
+  temperature_c: number;
+}
+
+export interface PrescriptionInput {
+  drug_name: string;
+  dose: string;
+  route: string;
+  frequency: string;
+}
