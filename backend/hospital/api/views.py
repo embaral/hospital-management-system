@@ -6,7 +6,6 @@ import time
 
 from django.conf import settings
 from django.contrib.auth import authenticate
-from drf_spectacular.utils import extend_schema
 from rest_framework import status
 from rest_framework.exceptions import APIException
 from rest_framework.permissions import AllowAny, IsAuthenticated
@@ -50,7 +49,6 @@ class LoginView(APIView):
     authentication_classes = []
     permission_classes = [AllowAny]
 
-    @extend_schema(request=s.LoginSerializer, responses=s.LoginResponseSerializer)
     def post(self, request):
         data = s.LoginSerializer(data=request.data)
         data.is_valid(raise_exception=True)
@@ -86,7 +84,6 @@ class LoginView(APIView):
 class MeView(APIView):
     permission_classes = [IsAuthenticated]
 
-    @extend_schema(responses=s.UserSerializer)
     def get(self, request):
         return Response(s.UserSerializer(request.user).data)
 
@@ -95,7 +92,6 @@ class MeView(APIView):
 class WardListView(ProtectedView):
     required_permissions = {"GET": Permission.VIEW_PATIENTS}
 
-    @extend_schema(responses=s.WardSerializer(many=True))
     def get(self, request):
         return Response(s.WardSerializer(WardData().list(), many=True).data)
 
@@ -113,14 +109,12 @@ class PatientCollectionView(ProtectedView):
         "POST": Permission.MANAGE_PATIENTS,
     }
 
-    @extend_schema(responses=s.WardGroupSerializer(many=True))
     def get(self, request):
         """Every ward with its patients (the deliberately slow endpoint)."""
         simulate_slow_overview_query()
         groups = PatientService().overview_by_ward()
         return Response(s.WardGroupSerializer(groups, many=True).data)
 
-    @extend_schema(request=s.PatientWriteSerializer, responses=s.PatientDetailSerializer)
     def post(self, request):
         data = s.PatientWriteSerializer(data=request.data)
         data.is_valid(raise_exception=True)
@@ -143,18 +137,15 @@ class PatientDetailView(ProtectedView):
         "DELETE": Permission.MANAGE_PATIENTS,
     }
 
-    @extend_schema(responses=s.PatientDetailSerializer)
     def get(self, request, patient_id: int):
         return Response(_patient_detail(PatientService().get(patient_id)))
 
-    @extend_schema(request=s.PatientWriteSerializer, responses=s.PatientDetailSerializer)
     def patch(self, request, patient_id: int):
         data = s.PatientWriteSerializer(data=request.data, partial=True)
         data.is_valid(raise_exception=True)
         patient = PatientService().update(patient_id, request.user, **data.validated_data)
         return Response(_patient_detail(patient))
 
-    @extend_schema(responses={204: None})
     def delete(self, request, patient_id: int):
         PatientService().delete(patient_id, request.user)
         return Response(status=status.HTTP_204_NO_CONTENT)
@@ -163,7 +154,6 @@ class PatientDetailView(ProtectedView):
 class PatientDiagnosisView(ProtectedView):
     required_permissions = {"PUT": Permission.CHANGE_DIAGNOSIS}
 
-    @extend_schema(request=s.DiagnosisSerializer, responses=s.PatientDetailSerializer)
     def put(self, request, patient_id: int):
         data = s.DiagnosisSerializer(data=request.data)
         data.is_valid(raise_exception=True)
@@ -176,7 +166,6 @@ class PatientDiagnosisView(ProtectedView):
 class PatientTimelineView(ProtectedView):
     required_permissions = {"GET": Permission.VIEW_PATIENTS}
 
-    @extend_schema(responses=s.TimelineEventSerializer(many=True))
     def get(self, request, patient_id: int):
         try:
             limit = int(request.query_params.get("limit", 50))
@@ -190,7 +179,6 @@ class PatientTimelineView(ProtectedView):
 class PatientVitalsView(ProtectedView):
     required_permissions = {"POST": Permission.RECORD_VITALS}
 
-    @extend_schema(request=s.VitalsSerializer, responses=s.VitalsSerializer)
     def post(self, request, patient_id: int):
         patient = PatientService().get(patient_id)
         data = s.VitalsSerializer(data=request.data)
@@ -202,7 +190,6 @@ class PatientVitalsView(ProtectedView):
 class PatientPrescriptionsView(ProtectedView):
     required_permissions = {"POST": Permission.PRESCRIBE}
 
-    @extend_schema(request=s.PrescriptionSerializer, responses=s.PrescriptionSerializer)
     def post(self, request, patient_id: int):
         patient = PatientService().get(patient_id)
         data = s.PrescriptionSerializer(data=request.data)
@@ -214,7 +201,6 @@ class PatientPrescriptionsView(ProtectedView):
 class AdministrationView(ProtectedView):
     required_permissions = {"POST": Permission.ADMINISTER_MEDICATION}
 
-    @extend_schema(request=s.AdministrationSerializer, responses=s.AdministrationSerializer)
     def post(self, request, prescription_id: int):
         data = s.AdministrationSerializer(data=request.data)
         data.is_valid(raise_exception=True)
@@ -229,7 +215,6 @@ class AdministrationView(ProtectedView):
 class PatientVisitsView(ProtectedView):
     required_permissions = {"POST": Permission.RECORD_VISIT}
 
-    @extend_schema(request=s.VisitSerializer, responses=s.VisitSerializer)
     def post(self, request, patient_id: int):
         patient = PatientService().get(patient_id)
         data = s.VisitSerializer(data=request.data)

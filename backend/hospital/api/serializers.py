@@ -30,11 +30,6 @@ class UserSerializer(serializers.ModelSerializer):
         return sorted(permissions_for(user.role))
 
 
-class LoginResponseSerializer(serializers.Serializer):
-    access_token = serializers.CharField()
-    user = UserSerializer()
-
-
 class StaffRefSerializer(serializers.ModelSerializer):
     """Who did something, as shown in the UI."""
 
