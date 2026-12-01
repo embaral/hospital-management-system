@@ -5,29 +5,9 @@ from datetime import date
 from decimal import Decimal
 
 
-def is_valid_israeli_id(value: str) -> bool:
-    """
-    Validate an Israeli ID number (Teudat Zehut) by its check digit.
-
-    The ID is padded to 9 digits. Digits are multiplied alternately by 1 and 2,
-    products above 9 have their digits summed, and the total must divide by 10.
-    """
-    if not value or not value.isdigit() or len(value) > 9:
-        return False
-    padded = value.zfill(9)
-    total = 0
-    for index, char in enumerate(padded):
-        product = int(char) * (1 if index % 2 == 0 else 2)
-        total += product - 9 if product > 9 else product
-    return total % 10 == 0
-
-
-def israeli_id_check_digit(first_eight: str) -> str:
-    """Return the check digit that makes `first_eight` + digit a valid ID (used by the seed)."""
-    for digit in "0123456789":
-        if is_valid_israeli_id(first_eight + digit):
-            return digit
-    raise ValueError("no valid check digit")  # unreachable for 8 digits
+def is_valid_national_id(value: str) -> bool:
+    """A national ID is exactly 9 digits."""
+    return len(value) == 9 and value.isdigit()
 
 
 def age_on(birth_date: date, today: date) -> int:
