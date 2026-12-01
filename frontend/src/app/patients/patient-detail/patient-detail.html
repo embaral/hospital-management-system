@@ -136,7 +136,19 @@
     </mat-card>
 
     <mat-card>
-      <h2>Timeline</h2>
+      <div class="row">
+        <h2>Timeline</h2>
+        @if (auth.can('record_visit')) {
+          <button mat-stroked-button (click)="toggleForm('visit')">Record visit</button>
+        }
+      </div>
+      @if (openForm() === 'visit') {
+        <app-visit-form
+          [patientId]="p.id"
+          (saved)="onSaved('Visit recorded')"
+          (cancelled)="openForm.set(null)"
+        />
+      }
       <ul class="timeline">
         @for (event of timeline(); track event.id) {
           <li>

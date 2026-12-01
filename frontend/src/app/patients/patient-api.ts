@@ -44,4 +44,8 @@ export class PatientApi {
   changeDiagnosis(patientId: number, diagnosis: string) {
     return this.http.put(`/api/v1/patients/${patientId}/diagnosis`, { diagnosis });
   }
+
+  recordVisit(patientId: number, notes: string) {
+    return this.http.post(`/api/v1/patients/${patientId}/visits`, { notes });
+  }
 }

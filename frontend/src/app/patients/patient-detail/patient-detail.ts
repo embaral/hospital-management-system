@@ -14,9 +14,10 @@ import { Patient, Prescription, TimelineEvent } from '../../core/models';
 import { PatientApi } from '../patient-api';
 import { DiagnosisForm } from './diagnosis-form';
 import { PrescriptionForm } from './prescription-form';
+import { VisitForm } from './visit-form';
 import { VitalsForm } from './vitals-form';
 
-type OpenForm = 'vitals' | 'prescription' | 'diagnosis' | null;
+type OpenForm = 'vitals' | 'prescription' | 'diagnosis' | 'visit' | null;
 
 const SEX_LABELS = { M: 'Male', F: 'Female', O: 'Other' };
 
@@ -31,6 +32,7 @@ const SEX_LABELS = { M: 'Male', F: 'Female', O: 'Other' };
     MatProgressBarModule,
     DiagnosisForm,
     PrescriptionForm,
+    VisitForm,
     VitalsForm,
   ],
   templateUrl: './patient-detail.html',
