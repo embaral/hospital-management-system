@@ -8,6 +8,7 @@ import { MatInputModule } from '@angular/material/input';
 
 import { errorMessage } from '../../core/error-message';
 import { PatientInput, Ward } from '../../core/models';
+import { Card } from '../../shared/card';
 import { Icon } from '../../shared/icon';
 import { PatientApi } from '../patient-api';
 import { PatientsStore } from '../patients.store';
@@ -33,6 +34,7 @@ function notInFuture(control: AbstractControl) {
     MatButtonModule,
     MatFormFieldModule,
     MatInputModule,
+    Card,
     Icon,
   ],
   templateUrl: './patient-form.html',

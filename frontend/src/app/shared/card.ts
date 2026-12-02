@@ -75,7 +75,7 @@ import { Component, booleanAttribute, input } from '@angular/core';
     }
 
     // no title: the content starts at the top padding
-    :host > .body:first-child {
+    :host > .body:first-child:not(.flush) {
       padding-top: var(--card-padding);
     }
 

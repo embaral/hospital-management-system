@@ -1,10 +1,11 @@
 .page {
-  max-width: 600px;
+  max-width: 680px;
 }
 
-form {
+.fields {
   display: flex;
   flex-direction: column;
+  padding: var(--card-padding);
 }
 
 // labels sit above their input, not inside it
@@ -16,18 +17,28 @@ label[for],
 }
 
 mat-form-field {
-  margin-bottom: 8px;
+  margin-bottom: 4px;
 }
 
-// a row of buttons to pick one option (sex, health plan, ward), built on radio inputs
+// Material hides the browser's calendar icon; bring it back so a date can be picked
+input[type='date']::-webkit-calendar-picker-indicator {
+  display: block;
+  cursor: pointer;
+}
+
+// pick one option (sex, health plan, ward), built on radio inputs
 .choices {
   display: grid;
   grid-template-columns: repeat(4, 1fr);
-  gap: 10px;
+  gap: 8px;
   margin-bottom: 28px;
 
   &.two-columns {
     grid-template-columns: repeat(2, 1fr);
+
+    .choice {
+      justify-content: flex-start;
+    }
   }
 }
 
@@ -35,14 +46,14 @@ mat-form-field {
   display: flex;
   align-items: center;
   justify-content: center;
-  min-height: 52px;
+  min-height: 46px;
   padding: 0 16px;
   border: 1px solid var(--color-border-strong);
   border-radius: var(--radius-sm);
   background: var(--color-surface);
   cursor: pointer;
 
-  // the circle is hidden; the whole box is the button
+  // the circle is hidden; the whole box is the option
   input {
     position: absolute;
     opacity: 0;
@@ -50,13 +61,13 @@ mat-form-field {
   }
 
   &:hover {
-    background: var(--color-hover);
+    background: var(--color-subtle-bg);
   }
 
   &:has(input:checked) {
-    border-color: var(--color-primary);
-    background: var(--color-primary);
-    color: #ffffff;
+    border-color: var(--color-muted);
+    background: var(--color-bg);
+    font-weight: 600;
   }
 
   &:has(input:focus-visible) {
@@ -65,8 +76,15 @@ mat-form-field {
   }
 }
 
-button[type='submit'] {
-  align-self: flex-start;
-  min-width: 160px;
-  height: 48px;
+.footer {
+  display: flex;
+  justify-content: flex-end;
+  padding: 16px var(--card-padding);
+  border-top: 1px solid var(--color-border);
+  background: var(--color-subtle-bg);
+
+  button {
+    min-width: 140px;
+    height: 44px;
+  }
 }
