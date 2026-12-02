@@ -1,11 +1,34 @@
 import { HttpClient } from '@angular/common/http';
 import { Injectable, inject } from '@angular/core';
 
-import { Patient, PrescriptionInput, TimelineEvent, VitalsInput } from '../core/models';
+import {
+  Patient,
+  PatientInput,
+  PrescriptionInput,
+  TimelineEvent,
+  VitalsInput,
+  Ward,
+} from '../core/models';
 
 @Injectable({ providedIn: 'root' })
 export class PatientApi {
   private http = inject(HttpClient);
+
+  getWards() {
+    return this.http.get<Ward[]>('/api/v1/wards');
+  }
+
+  createPatient(patient: PatientInput) {
+    return this.http.post<Patient>('/api/v1/patients', patient);
+  }
+
+  updatePatient(id: number, patient: PatientInput) {
+    return this.http.patch<Patient>(`/api/v1/patients/${id}`, patient);
+  }
+
+  deletePatient(id: number) {
+    return this.http.delete(`/api/v1/patients/${id}`);
+  }
 
   getPatient(id: number) {
     return this.http.get<Patient>(`/api/v1/patients/${id}`);

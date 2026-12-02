@@ -2,12 +2,17 @@
   <div class="header">
     <h1>Patients</h1>
 
-    @if (store.wards()) {
-      <mat-form-field appearance="outline" subscriptSizing="dynamic" class="search">
-        <mat-label>Search by name or ID</mat-label>
-        <input matInput [value]="search()" (input)="search.set($any($event.target).value)" />
-      </mat-form-field>
-    }
+    <div class="actions">
+      @if (store.wards()) {
+        <mat-form-field appearance="outline" subscriptSizing="dynamic" class="search">
+          <mat-label>Search by name or ID</mat-label>
+          <input matInput [value]="search()" (input)="search.set($any($event.target).value)" />
+        </mat-form-field>
+      }
+      @if (auth.can('manage_patients')) {
+        <a mat-flat-button routerLink="/patients/new">Add patient</a>
+      }
+    </div>
   </div>
 
   @if (store.wards() === null) {

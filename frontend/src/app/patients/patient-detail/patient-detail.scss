@@ -6,6 +6,15 @@
 }
 
 .header {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+
+  .delete {
+    margin-left: 8px;
+    color: #b42318;
+  }
+
   h1 {
     margin: 0;
   }

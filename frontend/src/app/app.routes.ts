@@ -1,6 +1,6 @@
 import { Routes } from '@angular/router';
 
-import { authGuard } from './core/auth.guard';
+import { authGuard, permissionGuard } from './core/auth.guard';
 import { Login } from './login/login';
 
 export const routes: Routes = [
@@ -13,6 +13,18 @@ export const routes: Routes = [
         path: '',
         loadComponent: () =>
           import('./patients/patient-list/patient-list').then((m) => m.PatientList),
+      },
+      {
+        path: 'patients/new',
+        canActivate: [permissionGuard('manage_patients')],
+        loadComponent: () =>
+          import('./patients/patient-form/patient-form').then((m) => m.PatientForm),
+      },
+      {
+        path: 'patients/:id/edit',
+        canActivate: [permissionGuard('manage_patients')],
+        loadComponent: () =>
+          import('./patients/patient-form/patient-form').then((m) => m.PatientForm),
       },
       {
         path: 'patients/:id',
