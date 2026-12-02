@@ -16,6 +16,7 @@ const EVENT_ICONS: Record<EventType, IconName> = {
   diagnosis_changed: 'edit-note',
   visit: 'stethoscope',
   ward_changed: 'swap-horiz',
+  discharged: 'logout',
 };
 
 const FILTERS: { label: string; types: EventType[] | null }[] = [

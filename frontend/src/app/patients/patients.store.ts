@@ -61,7 +61,7 @@ export class PatientsStore {
       });
   }
 
-  // after a delete, update the cached list right away instead of waiting for the slow reload
+  // after a discharge, update the cached list right away instead of waiting for the slow reload
   removePatient(id: number) {
     this.wards.update(
       (wards) =>

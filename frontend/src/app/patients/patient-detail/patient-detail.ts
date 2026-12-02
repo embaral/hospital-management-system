@@ -85,29 +85,28 @@ export class PatientDetail implements OnInit {
     this.load();
   }
 
-  confirmDelete(patient: Patient) {
+  confirmDischarge(patient: Patient) {
     this.dialog
       .open(ConfirmDialog, {
         data: {
-          title: `Delete ${patient.first_name} ${patient.last_name}?`,
-          message:
-            "Their vitals, prescriptions, visits and timeline will be deleted too. This can't be undone.",
-          confirmText: 'Delete patient',
+          title: `Discharge ${patient.first_name} ${patient.last_name}?`,
+          message: "They'll be removed from the ward lists. Their records are kept.",
+          confirmText: 'Discharge patient',
         },
       })
       .afterClosed()
       .subscribe((confirmed) => {
         if (confirmed) {
-          this.deletePatient(patient);
+          this.dischargePatient(patient);
         }
       });
   }
 
-  private deletePatient(patient: Patient) {
+  private dischargePatient(patient: Patient) {
     this.api.deletePatient(patient.id).subscribe({
       next: () => {
         this.store.removePatient(patient.id);
-        this.snackBar.open('Patient deleted', 'OK', { duration: 3000 });
+        this.snackBar.open('Patient discharged', 'OK', { duration: 3000 });
         this.router.navigate(['/']);
       },
       error: (err) => this.snackBar.open(errorMessage(err), 'OK', { duration: 5000 }),
