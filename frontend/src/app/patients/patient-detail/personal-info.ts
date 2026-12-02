@@ -12,7 +12,7 @@ const SEX_LABELS = { M: 'Male', F: 'Female', O: 'Other' };
   template: `
     @let p = patient();
     <app-card title="Personal info">
-      <dl>
+      <dl class="details">
         <div>
           <dt>ID</dt>
           <dd>{{ p.national_id }}</dd>
@@ -35,25 +35,6 @@ const SEX_LABELS = { M: 'Male', F: 'Female', O: 'Other' };
         </div>
       </dl>
     </app-card>
-  `,
-  styles: `
-    dl {
-      display: grid;
-      grid-template-columns: 1fr 1fr;
-      gap: 16px 24px;
-      margin: 0;
-    }
-
-    dt {
-      color: var(--color-muted);
-      font-size: 14px;
-    }
-
-    dd {
-      margin: 2px 0 0;
-      font-size: 17px;
-      font-weight: 500;
-    }
   `,
 })
 export class PersonalInfo {

@@ -6,10 +6,7 @@
 
   @if (patient(); as p) {
     <div class="page-header">
-      <div>
-        <h1>{{ p.first_name }} {{ p.last_name }}</h1>
-        <p class="muted ward">{{ p.ward.name }}</p>
-      </div>
+      <h1>{{ p.first_name }} {{ p.last_name }}</h1>
       @if (auth.can('manage_patients')) {
         <div class="actions">
           <a mat-stroked-button [routerLink]="['/patients', p.id, 'edit']">Edit</a>
@@ -25,6 +22,7 @@
     <div class="columns">
       <div class="column">
         <app-personal-info [patient]="p" />
+        <app-admission [patient]="p" />
         <app-diagnosis [patient]="p" (saved)="onSaved($event)" />
         <app-latest-vitals [patient]="p" (saved)="onSaved($event)" />
         <app-prescriptions

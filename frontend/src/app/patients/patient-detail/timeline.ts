@@ -1,4 +1,4 @@
-import { Component, inject, input, output, signal } from '@angular/core';
+import { Component, computed, inject, input, output, signal } from '@angular/core';
 import { DatePipe } from '@angular/common';
 import { MatButtonModule } from '@angular/material/button';
 
@@ -17,6 +17,13 @@ const EVENT_ICONS: Record<EventType, IconName> = {
   visit: 'stethoscope',
   ward_changed: 'swap-horiz',
 };
+
+const FILTERS: { label: string; types: EventType[] | null }[] = [
+  { label: 'All', types: null },
+  { label: 'Vitals', types: ['vitals_recorded'] },
+  { label: 'Medications', types: ['medication_prescribed', 'medication_given'] },
+  { label: 'Visits', types: ['visit'] },
+];
 
 @Component({
   selector: 'app-timeline',
@@ -38,8 +45,21 @@ const EVENT_ICONS: Record<EventType, IconName> = {
         />
       }
 
+      <div class="filters">
+        @for (option of filters; track option.label) {
+          <button
+            type="button"
+            [class.selected]="option === filter()"
+            [attr.aria-pressed]="option === filter()"
+            (click)="filter.set(option)"
+          >
+            {{ option.label }}
+          </button>
+        }
+      </div>
+
       <ul>
-        @for (event of events(); track event.id) {
+        @for (event of visibleEvents(); track event.id) {
           <li>
             <span class="time">{{ event.occurred_at | date: 'd MMM, HH:mm' }}</span>
             <span class="icon" [class]="event.event_type">
@@ -59,6 +79,35 @@ const EVENT_ICONS: Record<EventType, IconName> = {
     </app-card>
   `,
   styles: `
+    .filters {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin-bottom: 16px;
+
+      button {
+        padding: 6px 14px;
+        border: 1px solid var(--color-border-strong);
+        border-radius: 999px;
+        background: var(--color-surface);
+        color: var(--color-text);
+        font: inherit;
+        font-size: 14px;
+        cursor: pointer;
+
+        &:hover {
+          background: var(--color-subtle-bg);
+        }
+
+        &.selected {
+          border-color: var(--color-accent);
+          background: var(--color-accent-soft);
+          color: var(--color-accent);
+          font-weight: 600;
+        }
+      }
+    }
+
     ul {
       list-style: none;
       margin: 0;
@@ -136,7 +185,16 @@ export class Timeline {
   readonly saved = output<string>();
 
   readonly icons = EVENT_ICONS;
+  readonly filters = FILTERS;
+  readonly filter = signal(FILTERS[0]);
   readonly formOpen = signal(false);
+
+  readonly visibleEvents = computed(() => {
+    const types = this.filter().types;
+    return types
+      ? this.events().filter((event) => types.includes(event.event_type))
+      : this.events();
+  });
 
   onSaved(message: string) {
     this.formOpen.set(false);

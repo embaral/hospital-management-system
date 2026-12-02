@@ -81,6 +81,7 @@ export interface Patient {
   age: number;
   health_plan: string;
   ward: Ward;
+  admitted_at: string;
   diagnosis: string;
   latest_vitals: Vitals | null;
   prescriptions: Prescription[];

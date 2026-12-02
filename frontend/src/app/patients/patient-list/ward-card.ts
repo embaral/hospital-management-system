@@ -17,7 +17,7 @@ import { Card } from '../../shared/card';
             <tr>
               <th class="name">Name</th>
               <th class="id">ID</th>
-              <th class="age">Age</th>
+              <th class="age">Age · Sex</th>
               <th>Diagnosis</th>
               <th class="vitals">Last vitals</th>
             </tr>
@@ -27,7 +27,7 @@ import { Card } from '../../shared/card';
               <tr tabindex="0" (click)="open(patient.id)" (keydown.enter)="open(patient.id)">
                 <td class="name">{{ patient.first_name }} {{ patient.last_name }}</td>
                 <td class="id">{{ patient.national_id }}</td>
-                <td>{{ patient.age }}</td>
+                <td>{{ patient.age }} · {{ patient.sex }}</td>
                 <td>{{ patient.diagnosis }}</td>
                 <td>{{ (patient.last_vitals_at | date: 'd MMM, HH:mm') ?? '-' }}</td>
               </tr>

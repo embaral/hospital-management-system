@@ -20,6 +20,17 @@
   --color-accent-soft: #e3f1ef;
   --color-danger: #b42318;
 
+  // vitals status: in range / near the limit / out of range
+  --color-ok: #067647;
+  --color-ok-soft: #ecfdf3;
+  --color-ok-border: #abefc6;
+  --color-warn: #b54708;
+  --color-warn-soft: #fffaeb;
+  --color-warn-border: #fedf89;
+  --color-alert: #b42318;
+  --color-alert-soft: #fef3f2;
+  --color-alert-border: #fecdca;
+
   // timeline event colors
   --color-medication: #6d28d9;
   --color-medication-soft: #f1ebfd;
@@ -161,6 +172,25 @@ h1 {
 
   &:hover {
     color: var(--color-text);
+  }
+}
+
+// label above value, two per row (personal info, admission)
+.details {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 16px 24px;
+  margin: 0;
+
+  dt {
+    color: var(--color-muted);
+    font-size: 14px;
+  }
+
+  dd {
+    margin: 2px 0 0;
+    font-size: 17px;
+    font-weight: 500;
   }
 }
 

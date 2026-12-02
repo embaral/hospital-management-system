@@ -14,6 +14,7 @@ import { ConfirmDialog } from '../../shared/confirm-dialog';
 import { Icon } from '../../shared/icon';
 import { PatientApi } from '../patient-api';
 import { PatientsStore } from '../patients.store';
+import { Admission } from './admission';
 import { Diagnosis } from './diagnosis';
 import { LatestVitals } from './latest-vitals';
 import { PersonalInfo } from './personal-info';
@@ -27,6 +28,7 @@ import { Timeline } from './timeline';
     MatButtonModule,
     MatProgressBarModule,
     Icon,
+    Admission,
     Diagnosis,
     LatestVitals,
     PersonalInfo,
