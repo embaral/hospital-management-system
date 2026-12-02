@@ -86,9 +86,17 @@ export interface Patient {
   prescriptions: Prescription[];
 }
 
+export type EventType =
+  | 'vitals_recorded'
+  | 'medication_prescribed'
+  | 'medication_given'
+  | 'diagnosis_changed'
+  | 'visit'
+  | 'ward_changed';
+
 export interface TimelineEvent {
   id: number;
-  event_type: string;
+  event_type: EventType;
   occurred_at: string;
   summary: string;
   actor: StaffRef | null;

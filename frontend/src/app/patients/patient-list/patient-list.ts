@@ -2,16 +2,17 @@ import { Component, OnDestroy, OnInit, inject, signal } from '@angular/core';
 import { DatePipe } from '@angular/common';
 import { RouterLink } from '@angular/router';
 import { MatButtonModule } from '@angular/material/button';
-import { MatCardModule } from '@angular/material/card';
 import { MatProgressBarModule } from '@angular/material/progress-bar';
 
 import { AuthService } from '../../core/auth.service';
+import { Card } from '../../shared/card';
+import { Icon } from '../../shared/icon';
 import { PatientsStore } from '../patients.store';
 import { WardCard } from './ward-card';
 
 @Component({
   selector: 'app-patient-list',
-  imports: [DatePipe, RouterLink, MatButtonModule, MatCardModule, MatProgressBarModule, WardCard],
+  imports: [DatePipe, RouterLink, MatButtonModule, MatProgressBarModule, Card, Icon, WardCard],
   templateUrl: './patient-list.html',
   styleUrl: './patient-list.scss',
 })

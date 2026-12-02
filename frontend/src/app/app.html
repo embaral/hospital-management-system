@@ -1,15 +1,22 @@
-<mat-toolbar>
-  <a routerLink="/" class="title">Hospital</a>
-  <span class="spacer"></span>
+<header class="topbar">
+  <div class="topbar-inner">
+    <a routerLink="/" class="brand">
+      <span class="logo"><app-icon name="ecg-heart" /></span>
+      Hospital
+    </a>
 
-  @if (auth.user(); as user) {
-    <div class="user">
-      <span>{{ user.full_name }}</span>
-      <span class="role">{{ user.role }}</span>
-    </div>
-    <button mat-button (click)="auth.logout()">Log out</button>
-  }
-</mat-toolbar>
+    @if (auth.user(); as user) {
+      <div class="user">
+        <span class="avatar">{{ initials() }}</span>
+        <div>
+          <div class="name">{{ user.full_name }}</div>
+          <div class="role">{{ user.role }}</div>
+        </div>
+        <button mat-button (click)="auth.logout()">Log out</button>
+      </div>
+    }
+  </div>
+</header>
 
 <main>
   <router-outlet />
