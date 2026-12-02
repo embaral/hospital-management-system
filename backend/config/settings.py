@@ -97,6 +97,9 @@ REST_FRAMEWORK = {
     ],
     "UNAUTHENTICATED_USER": None,
     "EXCEPTION_HANDLER": "hospital.api.exceptions.api_exception_handler",
+    "DEFAULT_THROTTLE_RATES": {"login": os.environ.get("LOGIN_RATE_LIMIT", "10/minute")},
+    # nginx is the one proxy in front of the backend; its X-Forwarded-For entry is the client's IP
+    "NUM_PROXIES": 1,
 }
 
 SIMPLE_JWT = {
