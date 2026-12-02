@@ -125,6 +125,7 @@ interface Tile {
       gap: 20px;
       margin-top: 14px;
       color: var(--color-muted);
+      font-size: 12px;
 
       span::before {
         content: '';
