@@ -38,7 +38,10 @@ def test_unknown_role_has_no_permissions():
 # --- national ID -----------------------------------------------------------------
 @pytest.mark.parametrize(
     "value, expected",
-    [("123456789", True), ("000000018", True), ("12345678", False), ("1234567890", False), ("12345678a", False), ("", False)],
+    [
+        ("123456789", True), ("000000018", True),
+        ("12345678", False), ("1234567890", False), ("12345678a", False), ("", False),
+    ],
 )
 def test_national_id_is_nine_digits(value, expected):
     assert is_valid_national_id(value) == expected

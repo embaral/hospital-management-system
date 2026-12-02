@@ -45,7 +45,8 @@ PATIENTS = {
     ],
     "ICU": [
         ("David", "Golan", "M", 63, "clalit", "Septic shock", ("Meropenem", "1 g", "IV", "every 8 hours")),
-        ("Michal", "Ben-David", "F", 38, "maccabi", "After cardiac arrest", ("Propofol", "20 mcg/kg/min", "IV", "continuous")),
+        ("Michal", "Ben-David", "F", 38, "maccabi", "After cardiac arrest",
+         ("Propofol", "20 mcg/kg/min", "IV", "continuous")),
         ("Haim", "Ohana", "M", 71, "leumit", "COPD exacerbation", ("Methylprednisolone", "40 mg", "IV", "once daily")),
     ],
     "SUR": [
@@ -78,7 +79,8 @@ class Command(BaseCommand):
         for ward_code, patients in PATIENTS.items():
             for row in patients:
                 self._create_patient(rng, users, wards[ward_code], *row)
-        self.stdout.write(self.style.SUCCESS(f"Seeded {len(WARDS)} wards, {sum(map(len, PATIENTS.values()))} patients."))
+        total = sum(map(len, PATIENTS.values()))
+        self.stdout.write(self.style.SUCCESS(f"Seeded {len(WARDS)} wards, {total} patients."))
 
     def _create_users(self):
         users = {}
