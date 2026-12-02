@@ -44,7 +44,9 @@ class PatientService:
 
     def overview_by_ward(self) -> list[WardGroup]:
         groups = {ward.id: WardGroup(ward=ward, patients=[]) for ward in self.wards.list()}
-        for patient in self.patients.list_overview():
+        # sorted here, not in the database: names are encrypted there
+        patients = sorted(self.patients.list_overview(), key=lambda p: (p.last_name, p.first_name))
+        for patient in patients:
             groups[patient.ward_id].patients.append(patient)
         return list(groups.values())
 

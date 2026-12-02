@@ -7,6 +7,7 @@ from django.contrib.auth.models import AbstractUser
 from django.db import models
 from django.utils import timezone
 
+from hospital.crypto import EncryptedJSONField, EncryptedTextField
 from hospital.domain.roles import Role
 from hospital.domain.validators import age_on
 
@@ -43,15 +44,18 @@ class Patient(models.Model):
         MEUHEDET = "meuhedet", "Meuhedet"
         LEUMIT = "leumit", "Leumit"
 
-    national_id = models.CharField(max_length=9)
-    first_name = models.CharField(max_length=100)
-    last_name = models.CharField(max_length=100)
+    # who the patient is: stored encrypted (hospital/crypto.py)
+    national_id = EncryptedTextField()
+    first_name = EncryptedTextField()
+    last_name = EncryptedTextField()
+    # keyed hash of the national ID, for lookups and uniqueness (ciphertext can't be compared)
+    national_id_hash = models.CharField(max_length=64, editable=False)
     sex = models.CharField(max_length=1, choices=Sex.choices)
     birth_date = models.DateField()
     health_plan = models.CharField(max_length=20, choices=HealthPlan.choices)
     # PROTECT: a ward that still has patients cannot be deleted by accident.
     ward = models.ForeignKey(Ward, on_delete=models.PROTECT, related_name="patients")
-    diagnosis = models.CharField(max_length=255)
+    diagnosis = EncryptedTextField()
     created_at = models.DateTimeField(auto_now_add=True)
     updated_at = models.DateTimeField(auto_now=True)
     # Deleting a patient discharges them: they leave the app but their records are kept
@@ -62,12 +66,12 @@ class Patient(models.Model):
     )
 
     class Meta:
-        ordering = ["last_name", "first_name"]
+        # no ordering by name: the database can't sort encrypted text (the service sorts)
         indexes = [models.Index(fields=["ward"])]
         constraints = [
             # unique among patients in the hospital; someone who comes back gets a new record
             models.UniqueConstraint(
-                fields=["national_id"],
+                fields=["national_id_hash"],
                 condition=models.Q(discharged_at__isnull=True),
                 name="unique_national_id_in_hospital",
             )
@@ -130,7 +134,7 @@ class MedicationAdministration(models.Model):
 class Visit(models.Model):
     patient = models.ForeignKey(Patient, on_delete=models.CASCADE, related_name="visits")
     doctor = models.ForeignKey(User, on_delete=models.SET_NULL, null=True, related_name="+")
-    notes = models.TextField()
+    notes = EncryptedTextField()
     visited_at = models.DateTimeField(default=timezone.now)
 
     class Meta:
@@ -157,8 +161,9 @@ class TimelineEvent(models.Model):
     event_type = models.CharField(max_length=40, choices=EventType.choices)
     actor = models.ForeignKey(User, on_delete=models.SET_NULL, null=True, related_name="+")
     occurred_at = models.DateTimeField(default=timezone.now)
-    summary = models.CharField(max_length=255)
-    payload = models.JSONField(default=dict, blank=True)
+    # the summary and payload repeat diagnosis and drug names, so they're encrypted too
+    summary = EncryptedTextField()
+    payload = EncryptedJSONField(default=dict, blank=True)
 
     class Meta:
         # id breaks ties between events with the same timestamp, so order is stable.

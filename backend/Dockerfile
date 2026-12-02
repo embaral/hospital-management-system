@@ -11,7 +11,8 @@ RUN pip install --no-cache-dir -r requirements.txt
 COPY . .
 RUN chmod +x entrypoint.sh \
     && useradd --create-home app \
-    && chown -R app /app
+    && chown -R app /app \
+    && mkdir /keys && chown app /keys
 
 # Run as an unprivileged user, not root.
 USER app

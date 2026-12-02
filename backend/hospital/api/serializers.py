@@ -152,8 +152,14 @@ class PatientWriteSerializer(serializers.ModelSerializer):
             "national_id", "first_name", "last_name", "sex", "birth_date",
             "health_plan", "ward_id", "diagnosis",
         ]
-        # Uniqueness is checked by the service (409), not here.
-        extra_kwargs = {"national_id": {"validators": []}}
+        # Uniqueness is checked by the service (409), not here. The columns are encrypted
+        # text, so the lengths are set here.
+        extra_kwargs = {
+            "national_id": {"validators": [], "max_length": 9},
+            "first_name": {"max_length": 100},
+            "last_name": {"max_length": 100},
+            "diagnosis": {"max_length": 255},
+        }
 
 
 class DiagnosisSerializer(serializers.Serializer):

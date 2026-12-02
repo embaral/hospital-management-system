@@ -4,6 +4,7 @@ from collections.abc import Iterable
 
 from django.db.models import Max, QuerySet
 
+from hospital.crypto import blind_index
 from hospital.models import (
     MedicationAdministration,
     Patient,
@@ -37,16 +38,20 @@ class PatientData:
         return _in_hospital().select_related("ward").filter(pk=patient_id).first()
 
     def national_id_taken(self, national_id: str, exclude_id: int | None = None) -> bool:
-        query = _in_hospital().filter(national_id=national_id)
+        query = _in_hospital().filter(national_id_hash=blind_index(national_id))
         if exclude_id is not None:
             query = query.exclude(pk=exclude_id)
         return query.exists()
 
     def create(self, **fields) -> Patient:
-        return Patient.objects.create(**fields)
+        return Patient.objects.create(**fields, national_id_hash=blind_index(fields["national_id"]))
 
     def save(self, patient: Patient, fields: Iterable[str]) -> Patient:
-        patient.save(update_fields=[*fields, "updated_at"])
+        fields = [*fields, "updated_at"]
+        if "national_id" in fields:
+            patient.national_id_hash = blind_index(patient.national_id)
+            fields.append("national_id_hash")
+        patient.save(update_fields=fields)
         return patient
 
     def purge_discharged_before(self, cutoff) -> list[int]:
