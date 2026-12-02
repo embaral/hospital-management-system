@@ -43,3 +43,69 @@ export interface WardGroup {
   ward: Ward;
   patients: PatientSummary[];
 }
+
+export interface StaffRef {
+  id: number;
+  name: string;
+  role: Role;
+}
+
+export interface Vitals {
+  id: number;
+  heart_rate: number;
+  bp_systolic: number;
+  bp_diastolic: number;
+  temperature_c: string;
+  recorded_at: string;
+  recorded_by: StaffRef | null;
+}
+
+export interface Prescription {
+  id: number;
+  drug_name: string;
+  dose: string;
+  route: string;
+  frequency: string;
+  prescribed_by: StaffRef | null;
+  prescribed_at: string;
+  last_given_at: string | null;
+}
+
+export interface Patient {
+  id: number;
+  national_id: string;
+  first_name: string;
+  last_name: string;
+  sex: 'M' | 'F' | 'O';
+  birth_date: string;
+  age: number;
+  health_plan: string;
+  ward: Ward;
+  diagnosis: string;
+  latest_vitals: Vitals | null;
+  prescriptions: Prescription[];
+}
+
+export interface TimelineEvent {
+  id: number;
+  event_type: string;
+  occurred_at: string;
+  summary: string;
+  actor: StaffRef | null;
+}
+
+// sent to the API
+
+export interface VitalsInput {
+  heart_rate: number;
+  bp_systolic: number;
+  bp_diastolic: number;
+  temperature_c: number;
+}
+
+export interface PrescriptionInput {
+  drug_name: string;
+  dose: string;
+  route: string;
+  frequency: string;
+}
