@@ -5,15 +5,18 @@ import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { MatButtonModule } from '@angular/material/button';
 import { MatFormFieldModule } from '@angular/material/form-field';
 import { MatInputModule } from '@angular/material/input';
-import { MatSelectModule } from '@angular/material/select';
 
 import { errorMessage } from '../../core/error-message';
 import { PatientInput, Ward } from '../../core/models';
-import { Card } from '../../shared/card';
 import { Icon } from '../../shared/icon';
 import { PatientApi } from '../patient-api';
 import { PatientsStore } from '../patients.store';
 
+const SEX_OPTIONS = [
+  { value: 'M', label: 'Male' },
+  { value: 'F', label: 'Female' },
+  { value: 'O', label: 'Other' },
+];
 const HEALTH_PLANS = ['clalit', 'maccabi', 'meuhedet', 'leumit'];
 const TODAY = formatDate(new Date(), 'yyyy-MM-dd', 'en');
 
@@ -30,8 +33,6 @@ function notInFuture(control: AbstractControl) {
     MatButtonModule,
     MatFormFieldModule,
     MatInputModule,
-    MatSelectModule,
-    Card,
     Icon,
   ],
   templateUrl: './patient-form.html',
@@ -46,6 +47,7 @@ export class PatientForm implements OnInit {
   readonly patientId = Number(inject(ActivatedRoute).snapshot.paramMap.get('id')) || null;
   readonly isEdit = this.patientId !== null;
 
+  readonly sexOptions = SEX_OPTIONS;
   readonly healthPlans = HEALTH_PLANS;
   readonly today = TODAY;
   readonly wards = signal<Ward[]>([]);

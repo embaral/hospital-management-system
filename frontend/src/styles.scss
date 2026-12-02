@@ -1,3 +1,4 @@
+@use 'sass:map';
 @use '@angular/material' as mat;
 
 // Design tokens. Everything else (our components and Material's) reads from these.
@@ -41,7 +42,19 @@ html {
   @include mat.theme(
     (
       color: mat.$azure-palette,
-      typography: 'Plus Jakarta Sans Variable',
+      // same font stack as the body, so Material's text falls back the same way
+      typography: (
+        plain-family: (
+          'Plus Jakarta Sans Variable',
+          system-ui,
+          sans-serif,
+        ),
+        brand-family: (
+          'Plus Jakarta Sans Variable',
+          system-ui,
+          sans-serif,
+        ),
+      ),
       density: 0,
     )
   );
@@ -59,6 +72,16 @@ html {
       error: var(--color-danger),
     )
   );
+
+  // Material adds letter-spacing to inputs, labels and buttons. Turn it off so all text
+  // looks like the rest of the app.
+  $no-tracking: ();
+  @each $style in (display, headline, title, body, label) {
+    @each $size in (large, medium, small) {
+      $no-tracking: map.set($no-tracking, '#{$style}-#{$size}-tracking', 0);
+    }
+  }
+  @include mat.theme-overrides($no-tracking);
 
   @include mat.button-overrides(
     (
@@ -139,6 +162,12 @@ h1 {
   &:hover {
     color: var(--color-text);
   }
+}
+
+// inputs are white, also on the grey page and inside the grey inline forms
+.mat-mdc-form-field .mat-mdc-text-field-wrapper {
+  border-radius: var(--radius-sm);
+  background: var(--color-surface);
 }
 
 .danger-button {

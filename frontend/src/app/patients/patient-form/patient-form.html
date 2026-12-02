@@ -7,77 +7,76 @@
     <h1>{{ isEdit ? 'Edit patient' : 'New patient' }}</h1>
   </div>
 
-  <app-card>
-    <form [formGroup]="form" (ngSubmit)="submit()">
-      <div class="fields">
-        <mat-form-field appearance="outline">
-          <mat-label>First name</mat-label>
-          <input matInput formControlName="first_name" />
-        </mat-form-field>
+  <form [formGroup]="form" (ngSubmit)="submit()">
+    <label for="first_name">First name</label>
+    <mat-form-field appearance="outline">
+      <input matInput id="first_name" formControlName="first_name" />
+    </mat-form-field>
 
-        <mat-form-field appearance="outline">
-          <mat-label>Last name</mat-label>
-          <input matInput formControlName="last_name" />
-        </mat-form-field>
+    <label for="last_name">Last name</label>
+    <mat-form-field appearance="outline">
+      <input matInput id="last_name" formControlName="last_name" />
+    </mat-form-field>
 
-        <mat-form-field appearance="outline">
-          <mat-label>ID number</mat-label>
-          <input matInput formControlName="national_id" maxlength="9" />
-          @if (form.controls.national_id.hasError('pattern')) {
-            <mat-error>Must be exactly 9 digits</mat-error>
-          }
-        </mat-form-field>
-
-        <mat-form-field appearance="outline">
-          <mat-label>Birth date</mat-label>
-          <input matInput type="date" formControlName="birth_date" [max]="today" />
-          @if (form.controls.birth_date.hasError('future')) {
-            <mat-error>Can't be in the future</mat-error>
-          }
-        </mat-form-field>
-
-        <mat-form-field appearance="outline">
-          <mat-label>Sex</mat-label>
-          <mat-select formControlName="sex">
-            <mat-option value="F">Female</mat-option>
-            <mat-option value="M">Male</mat-option>
-            <mat-option value="O">Other</mat-option>
-          </mat-select>
-        </mat-form-field>
-
-        <mat-form-field appearance="outline">
-          <mat-label>Health plan</mat-label>
-          <mat-select formControlName="health_plan">
-            @for (plan of healthPlans; track plan) {
-              <mat-option [value]="plan">{{ plan | titlecase }}</mat-option>
-            }
-          </mat-select>
-        </mat-form-field>
-
-        <mat-form-field appearance="outline">
-          <mat-label>Ward</mat-label>
-          <mat-select formControlName="ward_id">
-            @for (ward of wards(); track ward.id) {
-              <mat-option [value]="ward.id">{{ ward.name }}</mat-option>
-            }
-          </mat-select>
-        </mat-form-field>
-
-        @if (!isEdit) {
-          <mat-form-field appearance="outline">
-            <mat-label>Initial diagnosis</mat-label>
-            <input matInput formControlName="diagnosis" />
-          </mat-form-field>
-        }
-      </div>
-
-      @if (error()) {
-        <p class="error-text">{{ error() }}</p>
+    <label for="national_id">ID number</label>
+    <mat-form-field appearance="outline">
+      <input matInput id="national_id" formControlName="national_id" maxlength="9" />
+      @if (form.controls.national_id.hasError('pattern')) {
+        <mat-error>Must be exactly 9 digits</mat-error>
       }
+    </mat-form-field>
 
-      <button mat-flat-button type="submit" [disabled]="form.invalid || saving()">
-        {{ isEdit ? 'Save changes' : 'Add patient' }}
-      </button>
-    </form>
-  </app-card>
+    <label for="birth_date">Birth date</label>
+    <mat-form-field appearance="outline">
+      <input matInput id="birth_date" type="date" formControlName="birth_date" [max]="today" />
+      @if (form.controls.birth_date.hasError('future')) {
+        <mat-error>Can't be in the future</mat-error>
+      }
+    </mat-form-field>
+
+    <span class="label">Sex</span>
+    <div class="choices">
+      @for (option of sexOptions; track option.value) {
+        <label class="choice">
+          <input type="radio" formControlName="sex" [value]="option.value" />
+          {{ option.label }}
+        </label>
+      }
+    </div>
+
+    <span class="label">Health plan</span>
+    <div class="choices">
+      @for (plan of healthPlans; track plan) {
+        <label class="choice">
+          <input type="radio" formControlName="health_plan" [value]="plan" />
+          {{ plan | titlecase }}
+        </label>
+      }
+    </div>
+
+    <span class="label">Ward</span>
+    <div class="choices two-columns">
+      @for (ward of wards(); track ward.id) {
+        <label class="choice">
+          <input type="radio" formControlName="ward_id" [value]="ward.id" />
+          {{ ward.name }}
+        </label>
+      }
+    </div>
+
+    @if (!isEdit) {
+      <label for="diagnosis">Initial diagnosis</label>
+      <mat-form-field appearance="outline">
+        <input matInput id="diagnosis" formControlName="diagnosis" />
+      </mat-form-field>
+    }
+
+    @if (error()) {
+      <p class="error-text">{{ error() }}</p>
+    }
+
+    <button mat-flat-button type="submit" [disabled]="form.invalid || saving()">
+      {{ isEdit ? 'Save changes' : 'Add patient' }}
+    </button>
+  </form>
 </div>
