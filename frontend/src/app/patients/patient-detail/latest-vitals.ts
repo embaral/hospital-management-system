@@ -110,12 +110,14 @@ interface Tile {
 
     .status {
       margin-top: 4px;
+      font-size: 12px;
       font-weight: 600;
     }
 
     .range {
       margin-top: 2px;
       color: var(--color-muted);
+      font-size: 12px;
     }
 
     .legend {
