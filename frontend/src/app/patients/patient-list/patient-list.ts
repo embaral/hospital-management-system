@@ -11,14 +11,7 @@ import { WardCard } from './ward-card';
 
 @Component({
   selector: 'app-patient-list',
-  imports: [
-    DatePipe,
-    RouterLink,
-    MatButtonModule,
-    MatCardModule,
-    MatProgressBarModule,
-    WardCard,
-  ],
+  imports: [DatePipe, RouterLink, MatButtonModule, MatCardModule, MatProgressBarModule, WardCard],
   templateUrl: './patient-list.html',
   styleUrl: './patient-list.scss',
 })

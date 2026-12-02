@@ -3,12 +3,14 @@ import { HttpErrorResponse } from '@angular/common/http';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { forkJoin } from 'rxjs';
 import { MatButtonModule } from '@angular/material/button';
+import { MatDialog } from '@angular/material/dialog';
 import { MatProgressBarModule } from '@angular/material/progress-bar';
 import { MatSnackBar } from '@angular/material/snack-bar';
 
 import { AuthService } from '../../core/auth.service';
 import { errorMessage } from '../../core/error-message';
 import { Patient, TimelineEvent } from '../../core/models';
+import { ConfirmDialog } from '../../shared/confirm-dialog';
 import { PatientApi } from '../patient-api';
 import { PatientsStore } from '../patients.store';
 import { MedicalInfo } from './medical-info';
@@ -36,6 +38,7 @@ export class PatientDetail implements OnInit {
   private router = inject(Router);
   private store = inject(PatientsStore);
   private snackBar = inject(MatSnackBar);
+  private dialog = inject(MatDialog);
   readonly auth = inject(AuthService);
 
   readonly patientId = Number(this.route.snapshot.paramMap.get('id'));
@@ -76,10 +79,25 @@ export class PatientDetail implements OnInit {
     this.load();
   }
 
-  deletePatient(patient: Patient) {
-    if (!confirm(`Delete ${patient.first_name} ${patient.last_name}? This can't be undone.`)) {
-      return;
-    }
+  confirmDelete(patient: Patient) {
+    this.dialog
+      .open(ConfirmDialog, {
+        data: {
+          title: `Delete ${patient.first_name} ${patient.last_name}?`,
+          message:
+            "Their vitals, prescriptions, visits and timeline will be deleted too. This can't be undone.",
+          confirmText: 'Delete patient',
+        },
+      })
+      .afterClosed()
+      .subscribe((confirmed) => {
+        if (confirmed) {
+          this.deletePatient(patient);
+        }
+      });
+  }
+
+  private deletePatient(patient: Patient) {
     this.api.deletePatient(patient.id).subscribe({
       next: () => {
         this.store.removePatient(patient.id);
