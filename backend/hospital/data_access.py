@@ -21,18 +21,23 @@ class WardData:
         return Ward.objects.all()
 
 
+def _in_hospital() -> QuerySet[Patient]:
+    # discharged patients are kept in the database but never shown or changed
+    return Patient.objects.filter(discharged_at__isnull=True)
+
+
 class PatientData:
     def list_overview(self) -> QuerySet[Patient]:
         # one query for the main page: patient + ward + time of last vitals
-        return Patient.objects.select_related("ward").annotate(
+        return _in_hospital().select_related("ward").annotate(
             last_vitals_at=Max("vitals__recorded_at")
         )
 
     def get(self, patient_id: int) -> Patient | None:
-        return Patient.objects.select_related("ward").filter(pk=patient_id).first()
+        return _in_hospital().select_related("ward").filter(pk=patient_id).first()
 
     def national_id_taken(self, national_id: str, exclude_id: int | None = None) -> bool:
-        query = Patient.objects.filter(national_id=national_id)
+        query = _in_hospital().filter(national_id=national_id)
         if exclude_id is not None:
             query = query.exclude(pk=exclude_id)
         return query.exists()
@@ -44,8 +49,12 @@ class PatientData:
         patient.save(update_fields=[*fields, "updated_at"])
         return patient
 
-    def delete(self, patient: Patient) -> None:
-        patient.delete()  # vitals, prescriptions, visits and timeline are deleted with it
+    def purge_discharged_before(self, cutoff) -> list[int]:
+        """Really delete patients discharged before the cutoff (with their records). Returns their ids."""
+        expired = Patient.objects.filter(discharged_at__lt=cutoff)
+        ids = list(expired.values_list("id", flat=True))
+        expired.delete()  # vitals, prescriptions, visits and timeline go with them
+        return ids
 
 
 class VitalsData:
@@ -61,7 +70,11 @@ class PrescriptionData:
         return Prescription.objects.create(**fields)
 
     def get(self, prescription_id: int) -> Prescription | None:
-        return Prescription.objects.select_related("patient").filter(pk=prescription_id).first()
+        return (
+            Prescription.objects.select_related("patient")
+            .filter(pk=prescription_id, patient__discharged_at__isnull=True)
+            .first()
+        )
 
     def for_patient(self, patient: Patient) -> QuerySet[Prescription]:
         return patient.prescriptions.annotate(last_given_at=Max("administrations__given_at"))

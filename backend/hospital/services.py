@@ -2,7 +2,7 @@
 
 import logging
 from dataclasses import dataclass
-from datetime import datetime
+from datetime import datetime, timedelta
 from decimal import Decimal
 
 from django.db import transaction
@@ -92,9 +92,30 @@ class PatientService:
         return patient
 
     @transaction.atomic
-    def delete(self, patient_id: int, actor: User) -> None:
-        self.patients.delete(self.get(patient_id))
-        _audit_after_commit("patient.deleted", patient_id=patient_id)
+    def discharge(self, patient_id: int, actor: User) -> None:
+        """What "delete" means here: the patient leaves the app, their records stay."""
+        patient = self.get(patient_id)
+        patient.discharged_at = timezone.now()
+        patient.discharged_by = actor
+        self.patients.save(patient, ["discharged_at", "discharged_by"])
+        self.timeline.add(
+            patient=patient,
+            event_type=EventType.DISCHARGED,
+            actor=actor,
+            summary=f"Discharged from {patient.ward.name}",
+        )
+        _audit_after_commit("patient.discharged", patient_id=patient_id)
+
+    @transaction.atomic
+    def purge_discharged(self, older_than_days: int) -> int:
+        """End of the retention period: delete for good the patients discharged before it."""
+        if older_than_days < 1:
+            raise ValidationError("older_than_days must be at least 1")
+        cutoff = timezone.now() - timedelta(days=older_than_days)
+        purged_ids = self.patients.purge_discharged_before(cutoff)
+        for patient_id in purged_ids:
+            _audit_after_commit("patient.purged", patient_id=patient_id)
+        return len(purged_ids)
 
     @transaction.atomic
     def change_diagnosis(self, patient_id: int, actor: User, diagnosis: str) -> Patient:

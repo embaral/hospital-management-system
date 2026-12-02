@@ -43,7 +43,7 @@ class Patient(models.Model):
         MEUHEDET = "meuhedet", "Meuhedet"
         LEUMIT = "leumit", "Leumit"
 
-    national_id = models.CharField(max_length=9, unique=True)
+    national_id = models.CharField(max_length=9)
     first_name = models.CharField(max_length=100)
     last_name = models.CharField(max_length=100)
     sex = models.CharField(max_length=1, choices=Sex.choices)
@@ -54,10 +54,24 @@ class Patient(models.Model):
     diagnosis = models.CharField(max_length=255)
     created_at = models.DateTimeField(auto_now_add=True)
     updated_at = models.DateTimeField(auto_now=True)
+    # Deleting a patient discharges them: they leave the app but their records are kept
+    # until the retention period ends (see the purge_discharged command).
+    discharged_at = models.DateTimeField(null=True, blank=True)
+    discharged_by = models.ForeignKey(
+        "User", on_delete=models.SET_NULL, null=True, blank=True, related_name="+"
+    )
 
     class Meta:
         ordering = ["last_name", "first_name"]
         indexes = [models.Index(fields=["ward"])]
+        constraints = [
+            # unique among patients in the hospital; someone who comes back gets a new record
+            models.UniqueConstraint(
+                fields=["national_id"],
+                condition=models.Q(discharged_at__isnull=True),
+                name="unique_national_id_in_hospital",
+            )
+        ]
 
     @property
     def full_name(self) -> str:
@@ -137,6 +151,7 @@ class TimelineEvent(models.Model):
         DIAGNOSIS_CHANGED = "diagnosis_changed", "Diagnosis changed"
         VISIT = "visit", "Doctor visit"
         WARD_CHANGED = "ward_changed", "Ward changed"
+        DISCHARGED = "discharged", "Discharged"
 
     patient = models.ForeignKey(Patient, on_delete=models.CASCADE, related_name="timeline")
     event_type = models.CharField(max_length=40, choices=EventType.choices)

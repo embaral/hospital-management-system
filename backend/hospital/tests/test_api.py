@@ -149,6 +149,16 @@ def test_only_secretaries_delete_patients(role, expected, users, patient):
     assert client_for(users[role]).delete(f"{API}/patients/{patient.id}").status_code == expected
 
 
+def test_deleted_patient_disappears_from_the_api_but_stays_in_the_database(users, patient):
+    client = client_for(users["secretary"])
+    assert client.delete(f"{API}/patients/{patient.id}").status_code == 204
+
+    assert client.get(f"{API}/patients/{patient.id}").status_code == 404
+    listed = [p["id"] for group in client.get(f"{API}/patients").data for p in group["patients"]]
+    assert patient.id not in listed
+    assert Patient.objects.filter(pk=patient.pk, discharged_at__isnull=False).exists()
+
+
 def test_permission_denied_is_logged(users, patient, caplog):
     with caplog.at_level("WARNING", logger="hospital.security"):
         client_for(users["secretary"]).put(f"{API}/patients/{patient.id}/diagnosis", {"diagnosis": "X"})
