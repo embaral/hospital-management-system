@@ -1,26 +1,28 @@
 import { Component, inject, input, output, signal } from '@angular/core';
 import { DatePipe } from '@angular/common';
 import { MatButtonModule } from '@angular/material/button';
-import { MatCardModule } from '@angular/material/card';
 import { MatSnackBar } from '@angular/material/snack-bar';
 
 import { AuthService } from '../../core/auth.service';
 import { errorMessage } from '../../core/error-message';
 import { Prescription } from '../../core/models';
+import { Card } from '../../shared/card';
+import { Icon } from '../../shared/icon';
 import { PatientApi } from '../patient-api';
 import { PrescriptionForm } from './prescription-form';
 
 @Component({
   selector: 'app-prescriptions',
-  imports: [DatePipe, MatButtonModule, MatCardModule, PrescriptionForm],
+  imports: [DatePipe, MatButtonModule, Card, Icon, PrescriptionForm],
   template: `
-    <mat-card class="card">
-      <div class="card-header">
-        <h2>Prescriptions</h2>
-        @if (auth.can('prescribe')) {
-          <button mat-stroked-button (click)="formOpen.set(!formOpen())">Prescribe</button>
-        }
-      </div>
+    <app-card title="Prescriptions">
+      @if (auth.can('prescribe')) {
+        <button cardActions mat-stroked-button (click)="formOpen.set(!formOpen())">
+          <app-icon matButtonIcon name="add" />
+          Prescribe
+        </button>
+      }
+
       @if (formOpen()) {
         <app-prescription-form
           [patientId]="patientId()"
@@ -29,39 +31,47 @@ import { PrescriptionForm } from './prescription-form';
         />
       }
 
-      @if (prescriptions().length) {
-        <table class="table">
-          <thead>
-            <tr>
-              <th>Drug</th>
-              <th>Dose</th>
-              <th>Last given</th>
-              <th></th>
-            </tr>
-          </thead>
-          <tbody>
-            @for (rx of prescriptions(); track rx.id) {
-              <tr>
-                <td>{{ rx.drug_name }}</td>
-                <td>{{ rx.dose }} {{ rx.route }}, {{ rx.frequency }}</td>
-                <td>{{ (rx.last_given_at | date: 'd MMM, HH:mm') ?? 'Not given yet' }}</td>
-                <td class="actions">
-                  @if (auth.can('administer_medication')) {
-                    <button mat-button (click)="markGiven(rx)">Mark as given</button>
-                  }
-                </td>
-              </tr>
-            }
-          </tbody>
-        </table>
-      } @else {
+      @for (rx of prescriptions(); track rx.id) {
+        <div class="item">
+          <div>
+            <div>
+              <strong>{{ rx.drug_name }}</strong>
+              <span class="muted"> {{ rx.dose }} {{ rx.route }}, {{ rx.frequency }}</span>
+            </div>
+            <div class="muted small">
+              @if (rx.last_given_at) {
+                Last given {{ rx.last_given_at | date: 'd MMM, HH:mm' }}
+              } @else {
+                Not given yet
+              }
+            </div>
+          </div>
+          @if (auth.can('administer_medication')) {
+            <button mat-stroked-button (click)="markGiven(rx)">Mark as given</button>
+          }
+        </div>
+      } @empty {
         <p class="muted">No prescriptions.</p>
       }
-    </mat-card>
+    </app-card>
   `,
   styles: `
-    .actions {
-      text-align: right;
+    .item {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+      padding: 14px 20px;
+      border: 1px solid var(--color-border);
+      border-radius: var(--radius);
+
+      & + .item {
+        margin-top: 10px;
+      }
+    }
+
+    .small {
+      margin-top: 4px;
     }
   `,
 })

@@ -1,18 +1,17 @@
 .login {
   display: flex;
   justify-content: center;
-  padding: 64px 16px;
+  padding: 80px 16px;
 }
 
-mat-card {
+app-card {
   width: 100%;
-  max-width: 380px;
+  max-width: 400px;
 }
 
 form {
   display: flex;
   flex-direction: column;
-  margin-top: 16px;
 }
 
 .demo {
@@ -21,9 +20,12 @@ form {
   align-items: center;
   gap: 8px;
   margin-top: 24px;
+  padding-top: 20px;
+  border-top: 1px solid var(--color-border);
 
   p {
     width: 100%;
     margin: 0;
+    font-size: 14px;
   }
 }

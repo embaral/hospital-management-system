@@ -1,34 +1,26 @@
-.header {
+.actions {
   display: flex;
-  justify-content: space-between;
-  align-items: flex-start;
+  gap: 8px;
+}
 
-  .delete {
-    margin-left: 8px;
-    color: var(--color-danger);
-  }
+mat-progress-bar {
+  margin-bottom: 16px;
+}
 
-  h1 {
-    margin: 0;
-  }
+// left: patient details, right: timeline
+.columns {
+  display: grid;
+  grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr);
+  align-items: start;
+  gap: 24px;
 
-  p {
-    margin: 4px 0 16px;
+  @media (max-width: 960px) {
+    grid-template-columns: minmax(0, 1fr);
   }
 }
 
-.sections {
+.column {
   display: flex;
   flex-direction: column;
-  gap: 16px;
-}
-
-.grid {
-  display: grid;
-  grid-template-columns: 1fr 2fr;
-  gap: 16px;
-
-  @media (max-width: 800px) {
-    grid-template-columns: 1fr;
-  }
+  gap: 24px;
 }

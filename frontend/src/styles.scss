@@ -1,36 +1,156 @@
-// colors used across the app; Material's own colors come from the azure-blue theme (--mat-sys-*)
+@use 'sass:map';
+@use '@angular/material' as mat;
+
+// Design tokens. Everything else (our components and Material's) reads from these.
 :root {
-  --color-bg: #f5f6f8;
-  --color-text: #1f2933;
+  --font: 'Plus Jakarta Sans Variable', system-ui, sans-serif;
+  --font-mono: ui-monospace, 'SF Mono', Menlo, monospace;
+
+  --color-bg: #f3f4f6;
+  --color-surface: #ffffff;
+  --color-subtle-bg: #f9fafb;
+  --color-hover: #f5f7f9;
+  --color-text: #111827;
   --color-muted: #6b7280;
   --color-border: #e5e7eb;
-  --color-hover: #f3f6fb;
-  --color-subtle-bg: #f7f8fa;
+  --color-border-strong: #d1d5db; // inputs and outlined buttons
+
+  --color-primary: #2f3e4e;
+  --color-accent: #0f766e;
+  --color-accent-soft: #e3f1ef;
   --color-danger: #b42318;
-  --radius: 8px;
+
+  // vitals status: in range / near the limit / out of range
+  --color-ok: #067647;
+  --color-ok-soft: #ecfdf3;
+  --color-ok-border: #abefc6;
+  --color-warn: #b54708;
+  --color-warn-soft: #fffaeb;
+  --color-warn-border: #fedf89;
+  --color-alert: #b42318;
+  --color-alert-soft: #fef3f2;
+  --color-alert-border: #fecdca;
+
+  // timeline event colors
+  --color-medication: #6d28d9;
+  --color-medication-soft: #f1ebfd;
+  --color-visit: #1d4ed8;
+  --color-visit-soft: #e9effd;
+  --color-diagnosis: #b45309;
+  --color-diagnosis-soft: #fdf2e3;
+
+  --radius-sm: 8px;
+  --radius: 10px;
+  --radius-lg: 14px;
+  --shadow-card: 0 1px 2px rgba(16, 24, 40, 0.04);
+  --card-padding: 24px;
+  --page-width: 1200px;
 }
 
-html,
+html {
+  color-scheme: light;
+
+  @include mat.theme(
+    (
+      color: mat.$azure-palette,
+      // same font stack as the body, so Material's text falls back the same way
+      typography: (
+        plain-family: (
+          'Plus Jakarta Sans Variable',
+          system-ui,
+          sans-serif,
+        ),
+        brand-family: (
+          'Plus Jakarta Sans Variable',
+          system-ui,
+          sans-serif,
+        ),
+      ),
+      density: 0,
+    )
+  );
+
+  // Material uses our colors instead of the generated palette
+  @include mat.theme-overrides(
+    (
+      primary: var(--color-primary),
+      on-primary: #ffffff,
+      surface: var(--color-surface),
+      on-surface: var(--color-text),
+      on-surface-variant: var(--color-muted),
+      outline: var(--color-border-strong),
+      outline-variant: var(--color-border),
+      error: var(--color-danger),
+    )
+  );
+
+  // Material adds letter-spacing to inputs, labels and buttons. Turn it off so all text
+  // looks like the rest of the app.
+  $no-tracking: ();
+  @each $style in (display, headline, title, body, label) {
+    @each $size in (large, medium, small) {
+      $no-tracking: map.set($no-tracking, '#{$style}-#{$size}-tracking', 0);
+    }
+  }
+  @include mat.theme-overrides($no-tracking);
+
+  @include mat.button-overrides(
+    (
+      filled-container-shape: var(--radius-sm),
+      outlined-container-shape: var(--radius-sm),
+      text-container-shape: var(--radius-sm),
+      outlined-outline-color: var(--color-border-strong),
+      outlined-label-text-color: var(--color-text),
+      filled-label-text-weight: 600,
+      outlined-label-text-weight: 600,
+      text-label-text-weight: 600,
+    )
+  );
+
+  @include mat.form-field-overrides(
+    (
+      outlined-container-shape: var(--radius-sm),
+    )
+  );
+
+  @include mat.dialog-overrides(
+    (
+      container-shape: var(--radius-lg),
+      subhead-weight: 700,
+      subhead-size: 20px,
+    )
+  );
+}
+
 body {
   height: 100%;
   margin: 0;
-}
-
-body {
-  font-family:
-    system-ui,
-    -apple-system,
-    'Segoe UI',
-    Roboto,
-    sans-serif;
+  font-family: var(--font);
   background: var(--color-bg);
   color: var(--color-text);
+  -webkit-font-smoothing: antialiased;
+}
+
+h1 {
+  margin: 0;
+  font-size: 32px;
+  font-weight: 700;
+  letter-spacing: -0.02em;
 }
 
 .page {
-  max-width: 1100px;
+  max-width: var(--page-width);
   margin: 0 auto;
-  padding: 24px 16px;
+  padding: 32px 24px 48px;
+}
+
+// title on the left, buttons on the right
+.page-header {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 16px;
+  margin-bottom: 24px;
 }
 
 .muted {
@@ -41,46 +161,43 @@ body {
   color: var(--color-danger);
 }
 
-// "← Back" link at the top of a page
 .back-link {
-  display: inline-block;
-  margin-bottom: 8px;
-  color: var(--mat-sys-primary);
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  margin-bottom: 16px;
+  color: var(--color-muted);
+  font-weight: 600;
   text-decoration: none;
-}
 
-// a section of a page (ward, prescriptions, timeline...)
-.card {
-  padding: 16px;
-
-  h2 {
-    margin: 0 0 12px;
-    font-size: 18px;
+  &:hover {
+    color: var(--color-text);
   }
 }
 
-// card title with a button on the right
-.card-header {
-  display: flex;
-  align-items: flex-start;
-  justify-content: space-between;
-  gap: 16px;
+// label above value, two per row (personal info, admission)
+.details {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 16px 24px;
+  margin: 0;
+
+  dt {
+    font-weight: 600;
+  }
+
+  dd {
+    margin: 4px 0 0;
+  }
 }
 
-.table {
-  width: 100%;
-  border-collapse: collapse;
+// inputs are white, also on the grey page and inside the grey inline forms
+.mat-mdc-form-field .mat-mdc-text-field-wrapper {
+  border-radius: var(--radius-sm);
+  background: var(--color-surface);
+}
 
-  th,
-  td {
-    text-align: left;
-    padding: 10px 8px;
-    border-bottom: 1px solid var(--color-border);
-  }
-
-  th {
-    font-weight: 500;
-    color: var(--color-muted);
-    font-size: 13px;
-  }
+.danger-button {
+  --mat-button-filled-container-color: var(--color-danger);
+  --mat-button-text-label-text-color: var(--color-danger);
 }

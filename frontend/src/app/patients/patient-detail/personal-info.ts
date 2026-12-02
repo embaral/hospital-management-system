@@ -1,47 +1,40 @@
 import { Component, input } from '@angular/core';
 import { DatePipe, TitleCasePipe } from '@angular/common';
-import { MatCardModule } from '@angular/material/card';
 
 import { Patient } from '../../core/models';
+import { Card } from '../../shared/card';
 
 const SEX_LABELS = { M: 'Male', F: 'Female', O: 'Other' };
 
 @Component({
   selector: 'app-personal-info',
-  imports: [DatePipe, TitleCasePipe, MatCardModule],
+  imports: [DatePipe, TitleCasePipe, Card],
   template: `
     @let p = patient();
-    <mat-card class="card">
-      <h2>Personal info</h2>
-      <dl>
-        <dt>ID</dt>
-        <dd>{{ p.national_id }}</dd>
-        <dt>Sex</dt>
-        <dd>{{ sexLabels[p.sex] }}</dd>
-        <dt>Age</dt>
-        <dd>{{ p.age }}</dd>
-        <dt>Birth date</dt>
-        <dd>{{ p.birth_date | date: 'd MMM yyyy' }}</dd>
-        <dt>Health plan</dt>
-        <dd>{{ p.health_plan | titlecase }}</dd>
+    <app-card title="Personal info">
+      <dl class="details">
+        <div>
+          <dt>ID</dt>
+          <dd>{{ p.national_id }}</dd>
+        </div>
+        <div>
+          <dt>Sex</dt>
+          <dd>{{ sexLabels[p.sex] }}</dd>
+        </div>
+        <div>
+          <dt>Age</dt>
+          <dd>{{ p.age }}</dd>
+        </div>
+        <div>
+          <dt>Birth date</dt>
+          <dd>{{ p.birth_date | date: 'd MMM yyyy' }}</dd>
+        </div>
+        <div>
+          <dt>Health plan</dt>
+          <dd>{{ p.health_plan | titlecase }}</dd>
+        </div>
       </dl>
-    </mat-card>
-  `,
-  styles: `
-    dl {
-      display: grid;
-      grid-template-columns: 110px 1fr;
-      gap: 8px;
-      margin: 0;
-    }
-
-    dt {
-      color: var(--color-muted);
-    }
-
-    dd {
-      margin: 0;
-    }
+    </app-card>
   `,
 })
 export class PersonalInfo {

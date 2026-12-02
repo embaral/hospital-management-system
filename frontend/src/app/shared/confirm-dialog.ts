@@ -17,15 +17,10 @@ export interface ConfirmDialogData {
     <mat-dialog-content>{{ data.message }}</mat-dialog-content>
     <mat-dialog-actions align="end">
       <button mat-button [mat-dialog-close]="false">Cancel</button>
-      <button mat-flat-button class="danger" [mat-dialog-close]="true">
+      <button mat-flat-button class="danger-button" [mat-dialog-close]="true">
         {{ data.confirmText }}
       </button>
     </mat-dialog-actions>
-  `,
-  styles: `
-    .danger {
-      --mat-button-filled-container-color: var(--color-danger);
-    }
   `,
 })
 export class ConfirmDialog {

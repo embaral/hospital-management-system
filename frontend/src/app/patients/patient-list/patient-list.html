@@ -1,52 +1,63 @@
 <div class="page">
-  <div class="header">
-    <h1>Patients</h1>
+  <div class="page-header">
+    <div>
+      <h1>Patients</h1>
+
+      <!-- shown once we have data (maybe from an earlier visit); refresh happens in the background -->
+      @if (store.wards()) {
+        <div class="status">
+          @if (store.loading()) {
+            <mat-progress-bar mode="indeterminate" />
+            <span>Updating...</span>
+          } @else if (store.error()) {
+            <span class="error-text">
+              Couldn't refresh the list. Showing data from {{ store.updatedAt() | date: 'HH:mm' }}.
+            </span>
+            <button mat-button (click)="store.load()">Try again</button>
+          } @else {
+            <span>Updated at {{ store.updatedAt() | date: 'HH:mm:ss' }}</span>
+            <button mat-button (click)="store.load()">
+              <app-icon matButtonIcon name="refresh" />
+              Refresh
+            </button>
+          }
+        </div>
+      }
+    </div>
+
     @if (auth.can('manage_patients')) {
-      <a mat-flat-button routerLink="/patients/new">Add patient</a>
+      <a mat-flat-button routerLink="/patients/new">
+        <app-icon matButtonIcon name="add" />
+        Add patient
+      </a>
     }
   </div>
 
-  @if (store.wards() === null) {
-    <!-- first load: nothing to show yet -->
-    @if (store.error()) {
-      <mat-card class="message">
-        <mat-card-content>
-          <p class="error-text">Couldn't load the patient list. {{ store.error() }}</p>
-          <button mat-flat-button (click)="store.load()">Try again</button>
-        </mat-card-content>
-      </mat-card>
-    } @else {
-      @if (showSlowMessage()) {
-        <p class="muted">Loading all wards, this can take a few seconds...</p>
+  @if (store.wards(); as wards) {
+    <div class="wards">
+      @for (group of wards; track group.ward.id) {
+        <app-ward-card [ward]="group" />
       }
+    </div>
+  } @else if (store.error()) {
+    <!-- first load failed: nothing to show yet -->
+    <app-card>
+      <p class="error-text">Couldn't load the patient list. {{ store.error() }}</p>
+      <button mat-flat-button (click)="store.load()">Try again</button>
+    </app-card>
+  } @else {
+    @if (showSlowMessage()) {
+      <p class="muted">Loading all wards, this can take a few seconds...</p>
+    }
+    <div class="wards">
       @for (i of [1, 2, 3]; track i) {
-        <mat-card class="card ward skeleton">
+        <app-card class="skeleton">
           <div class="line title"></div>
           <div class="line"></div>
           <div class="line"></div>
           <div class="line"></div>
-        </mat-card>
-      }
-    }
-  } @else {
-    <!-- we have data (maybe from an earlier visit); refresh happens in the background -->
-    <div class="status">
-      @if (store.loading()) {
-        <mat-progress-bar mode="indeterminate" />
-        <span class="muted">Updating...</span>
-      } @else if (store.error()) {
-        <span class="error-text">
-          Couldn't refresh the list. Showing data from {{ store.updatedAt() | date: 'HH:mm' }}.
-        </span>
-        <button mat-button (click)="store.load()">Try again</button>
-      } @else {
-        <span class="muted">Updated at {{ store.updatedAt() | date: 'HH:mm:ss' }}</span>
-        <button mat-button (click)="store.load()">Refresh</button>
+        </app-card>
       }
     </div>
-
-    @for (group of store.wards(); track group.ward.id) {
-      <app-ward-card class="ward" [ward]="group" />
-    }
   }
 </div>

@@ -161,6 +161,7 @@ def test_create_patient_and_get_it_back(users, ward):
     assert response.status_code == 201
     detail = client.get(f"{API}/patients/{response.data['id']}")
     assert detail.data["ward"]["name"] == "Emergency"
+    assert detail.data["admitted_at"] is not None
     assert detail.data["latest_vitals"] is None
 
 

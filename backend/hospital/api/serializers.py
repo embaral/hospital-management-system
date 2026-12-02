@@ -121,6 +121,8 @@ class TimelineEventSerializer(serializers.ModelSerializer):
 class PatientDetailSerializer(serializers.ModelSerializer):
     ward = WardSerializer(read_only=True)
     age = serializers.IntegerField(read_only=True)
+    # a patient exists only while hospitalized (delete = discharge), so created_at is the admission time
+    admitted_at = serializers.DateTimeField(source="created_at", read_only=True)
     latest_vitals = serializers.SerializerMethodField()
     prescriptions = serializers.SerializerMethodField()
 
@@ -128,7 +130,7 @@ class PatientDetailSerializer(serializers.ModelSerializer):
         model = Patient
         fields = [
             "id", "national_id", "first_name", "last_name", "sex", "birth_date", "age",
-            "health_plan", "ward", "diagnosis", "latest_vitals", "prescriptions",
+            "health_plan", "ward", "admitted_at", "diagnosis", "latest_vitals", "prescriptions",
         ]
 
     def get_latest_vitals(self, patient) -> dict | None:
