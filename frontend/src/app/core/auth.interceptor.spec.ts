@@ -2,6 +2,7 @@ import { TestBed } from '@angular/core/testing';
 import { HttpClient, provideHttpClient, withInterceptors } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { provideRouter } from '@angular/router';
+import { noop } from 'rxjs';
 
 import { authInterceptor } from './auth.interceptor';
 import { AuthService } from './auth.service';
@@ -39,7 +40,7 @@ describe('authInterceptor', () => {
   });
 
   it('logs the user out when the token is rejected', () => {
-    http.get('/api/v1/patients').subscribe({ error: () => {} });
+    http.get('/api/v1/patients').subscribe({ error: noop });
 
     httpMock.expectOne('/api/v1/patients').flush(null, { status: 401, statusText: 'Unauthorized' });
 
