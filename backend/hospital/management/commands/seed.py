@@ -26,7 +26,7 @@ WARDS = [
     ("ER", "Emergency"),
     ("IM", "Internal Medicine"),
     ("ICU", "Intensive Care"),
-    ("PED", "Pediatrics"),
+    ("SUR", "Surgery"),
 ]
 
 # ward -> (first, last, sex, age, health plan, diagnosis, (drug, dose, route, frequency))
@@ -48,10 +48,10 @@ PATIENTS = {
         ("Michal", "Ben-David", "F", 38, "maccabi", "After cardiac arrest", ("Propofol", "20 mcg/kg/min", "IV", "continuous")),
         ("Haim", "Ohana", "M", 71, "leumit", "COPD exacerbation", ("Methylprednisolone", "40 mg", "IV", "once daily")),
     ],
-    "PED": [
-        ("Itai", "Sasson", "M", 1, "clalit", "Bronchiolitis", ("Paracetamol", "120 mg", "PO", "every 6 hours")),
-        ("Maya", "Klein", "F", 7, "maccabi", "Gastroenteritis", ("Ondansetron", "2 mg", "PO", "every 8 hours")),
-        ("Ariel", "Nachum", "M", 12, "leumit", "Appendicitis", ("Ceftriaxone", "1 g", "IV", "once daily")),
+    "SUR": [
+        ("Itai", "Sasson", "M", 34, "clalit", "Appendicitis", ("Ceftriaxone", "1 g", "IV", "once daily")),
+        ("Maya", "Klein", "F", 52, "maccabi", "Cholecystitis", ("Metronidazole", "500 mg", "IV", "every 8 hours")),
+        ("Ariel", "Nachum", "M", 27, "leumit", "Inguinal hernia repair", ("Paracetamol", "1 g", "PO", "every 6 hours")),
     ],
 }
 
@@ -107,6 +107,8 @@ class Command(BaseCommand):
             ward=ward,
             diagnosis=diagnosis,
         )
+        # admitted when the timeline starts, not when the seed ran
+        Patient.objects.filter(pk=patient.pk).update(created_at=start)
 
         VisitService().record(patient, doctor, f"First exam: {diagnosis}.", visited_at=start + timedelta(hours=1))
 
