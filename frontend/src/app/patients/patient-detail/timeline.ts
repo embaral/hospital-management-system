@@ -92,7 +92,6 @@ const FILTERS: { label: string; types: EventType[] | null }[] = [
         background: var(--color-surface);
         color: var(--color-text);
         font: inherit;
-        font-size: 14px;
         cursor: pointer;
 
         &:hover {
@@ -132,10 +131,10 @@ const FILTERS: { label: string; types: EventType[] | null }[] = [
     }
 
     .time {
-      flex: 0 0 100px;
+      flex: 0 0 120px;
+      white-space: nowrap;
       padding-top: 6px;
       color: var(--color-muted);
-      font-size: 14px;
     }
 
     .icon {
@@ -173,7 +172,6 @@ const FILTERS: { label: string; types: EventType[] | null }[] = [
 
     .actor {
       margin-top: 2px;
-      font-size: 14px;
     }
   `,
 })

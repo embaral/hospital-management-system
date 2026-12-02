@@ -30,8 +30,6 @@ import { DiagnosisForm } from './diagnosis-form';
   styles: `
     .diagnosis {
       margin: 0;
-      font-size: 20px;
-      font-weight: 500;
     }
   `,
 })

@@ -79,7 +79,6 @@ interface Tile {
   styles: `
     .subtitle {
       margin: 4px 0 0;
-      font-size: 14px;
     }
 
     .tiles {
@@ -95,7 +94,7 @@ interface Tile {
     }
 
     .label {
-      font-size: 14px;
+      font-weight: 600;
     }
 
     .value {
@@ -107,19 +106,16 @@ interface Tile {
     .unit {
       margin-left: 4px;
       color: var(--color-muted);
-      font-size: 14px;
     }
 
     .status {
       margin-top: 4px;
-      font-size: 14px;
       font-weight: 600;
     }
 
     .range {
       margin-top: 2px;
       color: var(--color-muted);
-      font-size: 13px;
     }
 
     .legend {
@@ -127,7 +123,6 @@ interface Tile {
       gap: 20px;
       margin-top: 14px;
       color: var(--color-muted);
-      font-size: 13px;
 
       span::before {
         content: '';

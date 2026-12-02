@@ -70,13 +70,8 @@ import { PrescriptionForm } from './prescription-form';
       }
     }
 
-    strong {
-      font-size: 17px;
-    }
-
     .small {
-      margin-top: 2px;
-      font-size: 14px;
+      margin-top: 4px;
     }
   `,
 })
