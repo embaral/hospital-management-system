@@ -1,8 +1,8 @@
 <div class="page">
-  <a [routerLink]="isEdit ? ['/patients', patientId] : '/'" class="back">← Back</a>
+  <a [routerLink]="isEdit ? ['/patients', patientId] : '/'" class="back-link">← Back</a>
   <h1>{{ isEdit ? 'Edit patient' : 'New patient' }}</h1>
 
-  <mat-card>
+  <mat-card class="card">
     <form [formGroup]="form" (ngSubmit)="submit()">
       <div class="fields">
         <mat-form-field appearance="outline">
@@ -25,7 +25,10 @@
 
         <mat-form-field appearance="outline">
           <mat-label>Birth date</mat-label>
-          <input matInput type="date" formControlName="birth_date" />
+          <input matInput type="date" formControlName="birth_date" [max]="today" />
+          @if (form.controls.birth_date.hasError('future')) {
+            <mat-error>Can't be in the future</mat-error>
+          }
         </mat-form-field>
 
         <mat-form-field appearance="outline">

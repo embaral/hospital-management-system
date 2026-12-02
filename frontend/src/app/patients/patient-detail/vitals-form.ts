@@ -17,18 +17,22 @@ import { PatientApi } from '../patient-api';
         <mat-form-field appearance="outline">
           <mat-label>Heart rate (bpm)</mat-label>
           <input matInput type="number" formControlName="heart_rate" />
+          <mat-error>Between 20 and 250</mat-error>
         </mat-form-field>
         <mat-form-field appearance="outline">
           <mat-label>BP systolic</mat-label>
           <input matInput type="number" formControlName="bp_systolic" />
+          <mat-error>Between 50 and 260</mat-error>
         </mat-form-field>
         <mat-form-field appearance="outline">
           <mat-label>BP diastolic</mat-label>
           <input matInput type="number" formControlName="bp_diastolic" />
+          <mat-error>Between 20 and 160</mat-error>
         </mat-form-field>
         <mat-form-field appearance="outline">
           <mat-label>Temperature (°C)</mat-label>
           <input matInput type="number" step="0.1" formControlName="temperature_c" />
+          <mat-error>Between 30 and 45</mat-error>
         </mat-form-field>
       </div>
 
@@ -52,17 +56,18 @@ export class VitalsForm {
   readonly saving = signal(false);
   readonly error = signal('');
 
+  // same ranges the backend accepts
   readonly form = inject(FormBuilder).group({
-    heart_rate: [null as number | null, Validators.required],
-    bp_systolic: [null as number | null, Validators.required],
-    bp_diastolic: [null as number | null, Validators.required],
-    temperature_c: [null as number | null, Validators.required],
+    heart_rate: [null as number | null, range(20, 250)],
+    bp_systolic: [null as number | null, range(50, 260)],
+    bp_diastolic: [null as number | null, range(20, 160)],
+    temperature_c: [null as number | null, range(30, 45)],
   });
 
   submit() {
     this.saving.set(true);
     this.error.set('');
-    // the backend checks the ranges (e.g. systolic > diastolic) and returns a readable error
+    // the backend also checks that systolic > diastolic and returns a readable error
     this.api.recordVitals(this.patientId(), this.form.getRawValue() as VitalsInput).subscribe({
       next: () => this.saved.emit(),
       error: (err) => {
@@ -71,4 +76,8 @@ export class VitalsForm {
       },
     });
   }
+}
+
+function range(min: number, max: number) {
+  return [Validators.required, Validators.min(min), Validators.max(max)];
 }

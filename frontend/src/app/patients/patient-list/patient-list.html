@@ -6,7 +6,7 @@
       @if (store.wards()) {
         <mat-form-field appearance="outline" subscriptSizing="dynamic" class="search">
           <mat-label>Search by name or ID</mat-label>
-          <input matInput [value]="search()" (input)="search.set($any($event.target).value)" />
+          <input matInput #query [value]="search()" (input)="search.set(query.value)" />
         </mat-form-field>
       }
       @if (auth.can('manage_patients')) {
@@ -29,7 +29,7 @@
         <p class="muted">Loading all wards, this can take a few seconds...</p>
       }
       @for (i of [1, 2, 3]; track i) {
-        <mat-card class="ward skeleton">
+        <mat-card class="card ward skeleton">
           <div class="line title"></div>
           <div class="line"></div>
           <div class="line"></div>
@@ -55,39 +55,7 @@
     </div>
 
     @for (group of visibleWards(); track group.ward.id) {
-      <mat-card class="ward">
-        <h2>
-          {{ group.ward.name }}
-          <span class="muted">({{ group.patients.length }})</span>
-        </h2>
-
-        @if (group.patients.length) {
-          <table>
-            <thead>
-              <tr>
-                <th>Name</th>
-                <th>ID</th>
-                <th>Age</th>
-                <th>Diagnosis</th>
-                <th>Last vitals</th>
-              </tr>
-            </thead>
-            <tbody>
-              @for (patient of group.patients; track patient.id) {
-                <tr [routerLink]="['/patients', patient.id]" tabindex="0">
-                  <td>{{ patient.first_name }} {{ patient.last_name }}</td>
-                  <td>{{ patient.national_id }}</td>
-                  <td>{{ patient.age }}</td>
-                  <td>{{ patient.diagnosis }}</td>
-                  <td>{{ (patient.last_vitals_at | date: 'd MMM, HH:mm') ?? '-' }}</td>
-                </tr>
-              }
-            </tbody>
-          </table>
-        } @else {
-          <p class="muted">No patients in this ward.</p>
-        }
-      </mat-card>
+      <app-ward-card class="ward" [ward]="group" />
     } @empty {
       <p class="muted">No patients match "{{ search() }}".</p>
     }

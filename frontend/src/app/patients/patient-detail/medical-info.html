@@ -1,0 +1,59 @@
+@let p = patient();
+<mat-card class="card">
+  <h2>Medical info</h2>
+
+  <div class="row">
+    <div>
+      <span class="label">Diagnosis</span>
+      <p class="diagnosis">{{ p.diagnosis }}</p>
+    </div>
+    @if (auth.can('change_diagnosis')) {
+      <button mat-stroked-button (click)="toggleForm('diagnosis')">Change</button>
+    }
+  </div>
+  @if (openForm() === 'diagnosis') {
+    <app-diagnosis-form
+      [patientId]="p.id"
+      [current]="p.diagnosis"
+      (saved)="onSaved('Diagnosis updated')"
+      (cancelled)="openForm.set(null)"
+    />
+  }
+
+  <div class="row vitals">
+    <div>
+      <span class="label">Latest vitals</span>
+      @if (p.latest_vitals; as v) {
+        <div class="vitals-values">
+          <div>
+            <strong>{{ v.heart_rate }}</strong> bpm
+          </div>
+          <div>
+            <strong>{{ v.bp_systolic }}/{{ v.bp_diastolic }}</strong> mmHg
+          </div>
+          <div>
+            <strong>{{ v.temperature_c }}</strong> °C
+          </div>
+        </div>
+        <p class="muted small">
+          {{ v.recorded_at | date: 'd MMM, HH:mm' }}
+          @if (v.recorded_by) {
+            by {{ v.recorded_by.name }}
+          }
+        </p>
+      } @else {
+        <p class="muted">No vitals recorded yet.</p>
+      }
+    </div>
+    @if (auth.can('record_vitals')) {
+      <button mat-stroked-button (click)="toggleForm('vitals')">Record vitals</button>
+    }
+  </div>
+  @if (openForm() === 'vitals') {
+    <app-vitals-form
+      [patientId]="p.id"
+      (saved)="onSaved('Vitals recorded')"
+      (cancelled)="openForm.set(null)"
+    />
+  }
+</mat-card>

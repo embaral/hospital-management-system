@@ -1,40 +1,31 @@
 import { Component, OnInit, inject, signal } from '@angular/core';
-import { DatePipe, TitleCasePipe } from '@angular/common';
 import { HttpErrorResponse } from '@angular/common/http';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { forkJoin } from 'rxjs';
 import { MatButtonModule } from '@angular/material/button';
-import { MatCardModule } from '@angular/material/card';
 import { MatProgressBarModule } from '@angular/material/progress-bar';
 import { MatSnackBar } from '@angular/material/snack-bar';
 
 import { AuthService } from '../../core/auth.service';
 import { errorMessage } from '../../core/error-message';
-import { Patient, Prescription, TimelineEvent } from '../../core/models';
+import { Patient, TimelineEvent } from '../../core/models';
 import { PatientApi } from '../patient-api';
 import { PatientsStore } from '../patients.store';
-import { DiagnosisForm } from './diagnosis-form';
-import { PrescriptionForm } from './prescription-form';
-import { VisitForm } from './visit-form';
-import { VitalsForm } from './vitals-form';
-
-type OpenForm = 'vitals' | 'prescription' | 'diagnosis' | 'visit' | null;
-
-const SEX_LABELS = { M: 'Male', F: 'Female', O: 'Other' };
+import { MedicalInfo } from './medical-info';
+import { PersonalInfo } from './personal-info';
+import { Prescriptions } from './prescriptions';
+import { Timeline } from './timeline';
 
 @Component({
   selector: 'app-patient-detail',
   imports: [
-    DatePipe,
-    TitleCasePipe,
     RouterLink,
     MatButtonModule,
-    MatCardModule,
     MatProgressBarModule,
-    DiagnosisForm,
-    PrescriptionForm,
-    VisitForm,
-    VitalsForm,
+    MedicalInfo,
+    PersonalInfo,
+    Prescriptions,
+    Timeline,
   ],
   templateUrl: './patient-detail.html',
   styleUrl: './patient-detail.scss',
@@ -47,7 +38,6 @@ export class PatientDetail implements OnInit {
   private snackBar = inject(MatSnackBar);
   readonly auth = inject(AuthService);
 
-  readonly sexLabels = SEX_LABELS;
   readonly patientId = Number(this.route.snapshot.paramMap.get('id'));
 
   readonly patient = signal<Patient | null>(null);
@@ -55,7 +45,6 @@ export class PatientDetail implements OnInit {
   readonly loading = signal(true);
   readonly error = signal('');
   readonly notFound = signal(false);
-  readonly openForm = signal<OpenForm>(null);
 
   ngOnInit() {
     this.load();
@@ -81,22 +70,10 @@ export class PatientDetail implements OnInit {
     });
   }
 
-  toggleForm(form: OpenForm) {
-    this.openForm.set(this.openForm() === form ? null : form);
-  }
-
-  // called by the forms after a successful save
+  // a section saved something: show it and reload the patient and timeline
   onSaved(message: string) {
-    this.openForm.set(null);
     this.snackBar.open(message, 'OK', { duration: 3000 });
     this.load();
-  }
-
-  markGiven(prescription: Prescription) {
-    this.api.markGiven(prescription.id).subscribe({
-      next: () => this.onSaved(`${prescription.drug_name} marked as given`),
-      error: (err) => this.snackBar.open(errorMessage(err), 'OK', { duration: 5000 }),
-    });
   }
 
   deletePatient(patient: Patient) {

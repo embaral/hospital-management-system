@@ -9,6 +9,7 @@ import { MatProgressBarModule } from '@angular/material/progress-bar';
 
 import { AuthService } from '../../core/auth.service';
 import { PatientsStore } from '../patients.store';
+import { WardCard } from './ward-card';
 
 @Component({
   selector: 'app-patient-list',
@@ -20,6 +21,7 @@ import { PatientsStore } from '../patients.store';
     MatFormFieldModule,
     MatInputModule,
     MatProgressBarModule,
+    WardCard,
   ],
   templateUrl: './patient-list.html',
   styleUrl: './patient-list.scss',
