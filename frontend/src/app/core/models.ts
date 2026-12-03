@@ -93,7 +93,8 @@ export type EventType =
   | 'medication_given'
   | 'diagnosis_changed'
   | 'visit'
-  | 'ward_changed';
+  | 'ward_changed'
+  | 'discharged';
 
 export interface TimelineEvent {
   id: number;

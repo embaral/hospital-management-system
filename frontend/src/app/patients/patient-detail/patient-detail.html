@@ -10,7 +10,7 @@
       @if (auth.can('manage_patients')) {
         <div class="actions">
           <a mat-stroked-button [routerLink]="['/patients', p.id, 'edit']">Edit</a>
-          <button mat-button class="danger-button" (click)="confirmDelete(p)">Delete</button>
+          <button mat-button class="danger-button" (click)="confirmDischarge(p)">Discharge</button>
         </div>
       }
     </div>
@@ -37,7 +37,7 @@
     <mat-progress-bar mode="indeterminate" />
   } @else if (notFound()) {
     <h1>Patient not found</h1>
-    <p class="muted">This patient doesn't exist or was deleted.</p>
+    <p class="muted">This patient doesn't exist or was discharged.</p>
   } @else {
     <p class="error-text">Couldn't load the patient. {{ error() }}</p>
     <button mat-flat-button (click)="load()">Try again</button>

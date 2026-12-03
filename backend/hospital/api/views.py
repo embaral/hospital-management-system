@@ -144,7 +144,7 @@ class PatientDetailView(ProtectedView):
         return Response(_patient_detail(patient))
 
     def delete(self, request, patient_id: int):
-        PatientService().delete(patient_id, request.user)
+        PatientService().discharge(patient_id, request.user)
         return Response(status=status.HTTP_204_NO_CONTENT)
 
 

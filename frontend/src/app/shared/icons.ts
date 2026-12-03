@@ -1,6 +1,8 @@
 // Material Symbols (outlined, 400), Apache License 2.0: https://github.com/google/material-design-icons
 // Only the icons the app uses, so there's no icon font to download.
 export const ICONS = {
+  logout:
+    'M180-120q-24 0-42-18t-18-42v-600q0-24 18-42t42-18h299v60H180v600h299v60H180Zm486-185-43-43 102-102H360v-60h363L621-612l43-43 176 176-174 174Z',
   add: 'M450-450H200v-60h250v-250h60v250h250v60H510v250h-60v-250Z',
   refresh:
     'M480-160q-133 0-226.5-93.5T160-480q0-133 93.5-226.5T480-800q85 0 149 34.5T740-671v-129h60v254H546v-60h168q-38-60-97-97t-137-37q-109 0-184.5 75.5T220-480q0 109 75.5 184.5T480-220q83 0 152-47.5T728-393h62q-29 105-115 169t-195 64Z',

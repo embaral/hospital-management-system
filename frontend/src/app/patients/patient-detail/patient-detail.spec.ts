@@ -26,7 +26,7 @@ const YOSSI: Patient = {
 };
 
 describe('PatientDetail', () => {
-  it('deletes a patient only after the user confirms', async () => {
+  it('discharges a patient only after the user confirms', async () => {
     TestBed.configureTestingModule({
       providers: [
         provideRouter([]),
@@ -57,16 +57,16 @@ describe('PatientDetail', () => {
     await fixture.whenStable();
 
     // Cancel: nothing is sent
-    clickText('Delete');
+    clickText('Discharge');
     await fixture.whenStable();
     clickText('Cancel');
     await fixture.whenStable();
     httpMock.expectNone({ method: 'DELETE' });
 
-    // Confirm: the patient is deleted and we go back to the list
-    clickText('Delete');
+    // Confirm: the patient is discharged and we go back to the list
+    clickText('Discharge');
     await fixture.whenStable();
-    clickText('Delete patient');
+    clickText('Discharge patient');
     await fixture.whenStable();
     httpMock.expectOne({ method: 'DELETE', url: '/api/v1/patients/7' }).flush(null);
 

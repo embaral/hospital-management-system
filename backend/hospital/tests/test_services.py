@@ -2,8 +2,10 @@
 
 from datetime import date, timedelta
 from decimal import Decimal
+from io import StringIO
 
 import pytest
+from django.core.management import call_command
 from django.utils import timezone
 
 from hospital.domain.exceptions import ConflictError, NotFoundError, ValidationError
@@ -101,14 +103,49 @@ def test_change_diagnosis_records_previous_value(patient, doctor):
     assert event.payload == {"previous": "Pneumonia", "current": "Sepsis"}
 
 
-def test_delete_patient_removes_related_records(patient, doctor, nurse):
+def test_discharge_hides_the_patient_but_keeps_their_records(patient, doctor, nurse, secretary):
     VitalsService().record(patient, nurse, **VITALS)
     MedicationService().prescribe(patient, doctor, drug_name="A", dose="1", route="PO", frequency="d")
-    PatientService().delete(patient.id, doctor)
-    assert not Patient.objects.exists()
-    assert not Vitals.objects.exists()
-    assert not Prescription.objects.exists()
-    assert not TimelineEvent.objects.exists()
+
+    PatientService().discharge(patient.id, secretary)
+
+    with pytest.raises(NotFoundError):
+        PatientService().get(patient.id)
+    assert patient.id not in [p.id for g in PatientService().overview_by_ward() for p in g.patients]
+    patient.refresh_from_db()
+    assert patient.discharged_at is not None and patient.discharged_by == secretary
+    assert Vitals.objects.filter(patient=patient).exists()
+    assert Prescription.objects.filter(patient=patient).exists()
+    assert patient.timeline.filter(event_type="discharged").exists()
+
+
+def test_discharged_patient_can_be_admitted_again_as_a_new_record(patient, ward, secretary):
+    PatientService().discharge(patient.id, secretary)
+    again = PatientService().create(secretary, **patient_fields(ward))
+    assert again.id != patient.id
+
+
+def test_no_medication_can_be_given_after_discharge(patient, doctor, nurse, secretary):
+    prescription = MedicationService().prescribe(
+        patient, doctor, drug_name="A", dose="1", route="PO", frequency="d"
+    )
+    PatientService().discharge(patient.id, secretary)
+    with pytest.raises(NotFoundError):
+        MedicationService().administer(prescription.id, nurse)
+
+
+def test_purge_deletes_only_patients_past_the_retention_period(ward, secretary, nurse):
+    old = PatientService().create(secretary, **patient_fields(ward))
+    VitalsService().record(old, nurse, **VITALS)
+    recent = PatientService().create(secretary, **patient_fields(ward, national_id="111111118"))
+    PatientService().discharge(old.id, secretary)
+    PatientService().discharge(recent.id, secretary)
+    Patient.objects.filter(pk=old.pk).update(discharged_at=timezone.now() - timedelta(days=400))
+
+    call_command("purge_discharged", older_than_days=365, stdout=StringIO())
+
+    assert list(Patient.objects.values_list("id", flat=True)) == [recent.id]
+    assert not Vitals.objects.filter(patient_id=old.id).exists()
 
 
 def test_get_missing_patient_raises_not_found():
