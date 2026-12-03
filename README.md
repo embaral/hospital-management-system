@@ -466,7 +466,7 @@ The same request as a nurse, or with an impossible value:
 
 ## Tests
 
-Backend: 101 tests with pytest, and the ruff linter. They need Python 3.13.
+Backend: 102 tests with pytest, and the ruff linter. They need Python 3.13.
 
 ```bash
 cd backend
@@ -536,6 +536,9 @@ Wait a minute, or raise `LOGIN_RATE_LIMIT` in `.env`.
 - **Prescriptions stay active.** Stopping a medication isn't part of the assignment.
 - **One token, no refresh.** A login lasts 60 minutes, then you log in again. This is the
   "token-based auth with seeded users" the assignment asks for, not a production login.
+- **Names get a capital first letter when saved**, and the rest stays as typed: `mcDonald`
+  becomes `McDonald`, `de la Cruz` becomes `De la Cruz`. Changing the other letters would break
+  names like McDonald, and saving it (not only showing it) keeps the list sorted correctly.
 - **Times are stored in UTC** and shown in the browser's time zone.
 - **Encryption wasn't in the assignment**, but this is medical data, so identifiers and medical
   text are encrypted in the database (see [Encryption](#encryption)).

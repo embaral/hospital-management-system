@@ -25,6 +25,11 @@ audit = logging.getLogger("hospital.audit")
 EventType = TimelineEvent.EventType
 
 
+def _capitalize(name: str) -> str:
+    # only the first letter, the rest stays as typed: "mcDonald" -> "McDonald"
+    return name[:1].upper() + name[1:]
+
+
 def _audit_after_commit(event: str, **fields) -> None:
     # log only if the transaction actually committed
     transaction.on_commit(lambda: audit.info(event, extra=fields))
@@ -63,6 +68,8 @@ class PatientService:
     def create(self, actor: User, *, diagnosis: str, **fields) -> Patient:
         self._check_national_id(fields["national_id"])
         self._check_birth_date(fields["birth_date"])
+        for name in ("first_name", "last_name"):
+            fields[name] = _capitalize(fields[name])
         patient = self.patients.create(diagnosis=self._clean_diagnosis(diagnosis), **fields)
         _audit_after_commit("patient.created", patient_id=patient.id)
         return patient
@@ -76,6 +83,9 @@ class PatientService:
             self._check_national_id(changes["national_id"], exclude_id=patient.id)
         if "birth_date" in changes:
             self._check_birth_date(changes["birth_date"])
+        for name in ("first_name", "last_name"):
+            if name in changes:
+                changes[name] = _capitalize(changes[name])
 
         old_ward = patient.ward
         for field, value in changes.items():
