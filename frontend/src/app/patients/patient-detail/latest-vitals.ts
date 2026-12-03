@@ -70,6 +70,10 @@ interface Tile {
             <span class="near-high">Near the limit</span>
             <span class="high">Out of range</span>
           </div>
+        } @else {
+          <p class="child-note">
+            Normal ranges are for adults, so no status is shown for patients under 18.
+          </p>
         }
       } @else {
         <p class="muted">No vitals recorded yet.</p>
@@ -116,6 +120,12 @@ interface Tile {
 
     .range {
       margin-top: 2px;
+      color: var(--color-muted);
+      font-size: 12px;
+    }
+
+    .child-note {
+      margin: 14px 0 0;
       color: var(--color-muted);
       font-size: 12px;
     }

@@ -482,7 +482,7 @@ ruff check .
 | `test_api.py` | login and its rate limit, 401/403 for each role on each endpoint, the error format, the slow endpoint, permission-denied logging, that a discharged patient is gone from the API but kept in the database |
 | `test_crypto.py` | the columns hold ciphertext while the app sees plain values, the unique national ID check works on the hash, the app refuses to start without keys outside debug |
 
-Frontend: 13 tests with Vitest, and ESLint. They use the screens the way a user would (type,
+Frontend: 15 tests with Vitest, and ESLint. They use the screens the way a user would (type,
 click) and check what's sent to the API.
 
 ```bash
@@ -501,6 +501,7 @@ npm run lint
 | `patients.store.spec.ts` | retrying the slow list on a 503; keeping the old list when a refresh fails |
 | `auth.interceptor.spec.ts` | the token is sent; a 401 logs the user out |
 | `auth.guard.spec.ts` | pages that need a permission send other roles back to the list |
+| `latest-vitals.spec.ts` | a status for adults; for patients under 18, a note instead |
 
 End-to-end: 3 Playwright tests in `frontend/e2e`, one per role, running in a real browser against
 the app from `docker compose up`:
@@ -531,8 +532,8 @@ Wait a minute, or raise `LOGIN_RATE_LIMIT` in `.env`.
 - **Recording a doctor's visit** is a doctor action. The assignment mentions visits on the timeline
   but no role for them.
 - **Vitals ranges are for adults** (heart rate 60–100, systolic 90–140, temperature 36.1–37.9).
-  For patients under 18 the tiles show the values without a status. That's also why the seed has
-  a Surgery ward instead of Pediatrics.
+  For patients under 18 the tiles show the values without a status, with a note saying why.
+  That's also why the seed has a Surgery ward instead of Pediatrics.
 - **Prescriptions stay active.** Stopping a medication isn't part of the assignment.
 - **One token, no refresh.** A login lasts 60 minutes, then you log in again. This is the
   "token-based auth with seeded users" the assignment asks for, not a production login.
