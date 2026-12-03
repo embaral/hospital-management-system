@@ -143,8 +143,24 @@ LOGGING = {
     },
 }
 
+# Keys for the encrypted columns (hospital/crypto.py). Docker creates them once and keeps
+# them in the "keys" volume: losing them makes the encrypted data unreadable.
+FIELD_ENCRYPTION_KEYS = [
+    key.strip() for key in os.environ.get("FIELD_ENCRYPTION_KEYS", "").split(",") if key.strip()
+]
+BLIND_INDEX_KEY = os.environ.get("BLIND_INDEX_KEY", "")
+
 # don't run with the demo keys outside debug
-if not DEBUG and SECRET_KEY.startswith("dev-only"):
+if not DEBUG and (SECRET_KEY.startswith("dev-only") or not FIELD_ENCRYPTION_KEYS or not BLIND_INDEX_KEY):
     from django.core.exceptions import ImproperlyConfigured
 
-    raise ImproperlyConfigured("Set DJANGO_SECRET_KEY (and JWT_SIGNING_KEY) when DJANGO_DEBUG is false")
+    raise ImproperlyConfigured(
+        "Set DJANGO_SECRET_KEY, JWT_SIGNING_KEY, FIELD_ENCRYPTION_KEYS and BLIND_INDEX_KEY "
+        "when DJANGO_DEBUG is false"
+    )
+
+# local development and tests only: fixed keys, so a local database stays readable
+if not FIELD_ENCRYPTION_KEYS:
+    FIELD_ENCRYPTION_KEYS = ["CJhbSK1vTgDxLpqEd8vktCcgrDPc7dBtji9WTnx_dMU="]
+if not BLIND_INDEX_KEY:
+    BLIND_INDEX_KEY = "dev-only-blind-index-key"

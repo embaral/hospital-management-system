@@ -23,6 +23,8 @@ services:
       POSTGRES_USER: ${POSTGRES_USER:-hospital}
       POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-hospital}
       POSTGRES_HOST: db
+    volumes:
+      - keys:/keys   # encryption keys, created on the first start
     ports:
       - "8000:8000"
     depends_on:
@@ -38,3 +40,4 @@ services:
 
 volumes:
   pgdata:
+  keys:
