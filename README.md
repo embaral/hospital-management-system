@@ -17,12 +17,14 @@ and act on it according to their role.
 - [Database: why PostgreSQL](#database-why-postgresql)
 - [Roles](#roles)
 - [The slow patient list](#the-slow-patient-list)
+- [Patient data: discharge and encryption](#patient-data-discharge-and-encryption)
 - [Logging](#logging)
 - [API](#api)
 - [Example usage](#example-usage)
 - [Screenshots](#screenshots)
 - [Tests](#tests)
 - [Decisions and assumptions](#decisions-and-assumptions)
+- [Production notes](#production-notes)
 
 ## Run it
 
@@ -55,6 +57,7 @@ The ones you might want to change:
 | `PATIENT_LIST_DELAY_MS` | `3000` | delay added to the patient list endpoint |
 | `PATIENT_LIST_FAILURE_RATE` | `0` | 0–1, share of patient list requests that fail with 503 (to see the error state) |
 | `JWT_ACCESS_MINUTES` | `60` | how long a login is valid |
+| `LOGIN_RATE_LIMIT` | `10/minute` | login attempts allowed per IP; more get `429` |
 | `LOG_LEVEL` | `INFO` | |
 
 ### Demo users
@@ -69,11 +72,11 @@ The login page also has a button for each of them.
 
 ### Without Docker
 
-Backend (uses SQLite when `POSTGRES_DB` isn't set):
+Backend, with Python 3.13 (uses SQLite when `POSTGRES_DB` isn't set):
 
 ```bash
 cd backend
-python3 -m venv .venv && source .venv/bin/activate
+python3.13 -m venv .venv && source .venv/bin/activate
 pip install -r requirements-dev.txt
 python manage.py migrate
 python manage.py seed
@@ -162,10 +165,12 @@ What PostgreSQL gives this project:
 
 - **Transactions.** Prescribing a medication writes the prescription and its timeline event
   together. If one fails, neither is saved, so the timeline can't drift from the real data.
-- **Constraints in the database.** A national ID is unique; a patient's ward must exist; deleting
-  a patient deletes their history with them. The database enforces these even if the code has a bug.
+- **Constraints in the database.** A national ID is unique among the patients in the hospital; a
+  patient's ward must exist. The database enforces these even if the code has a bug.
 - **Flexible where it helps.** Timeline events keep their details in a `JSONField` (for example the
   previous and new diagnosis), so new event types don't need new columns.
+- **A partial unique index** (`UNIQUE ... WHERE discharged_at IS NULL`), which lets a discharged
+  patient come back with the same national ID.
 - **Indexes for the main screens**: patients by ward, and vitals and timeline events by patient,
   newest first.
 - It's the database Django supports best, and it's easy to run in Docker.
@@ -196,10 +201,11 @@ erDiagram
 | Record vitals | ✓ | ✓ | |
 | Change the diagnosis | ✓ | | |
 | Record a doctor's visit | ✓ | | |
-| Add, edit and delete patients | | | ✓ |
+| Add, edit and discharge patients | | | ✓ |
 
 A request without a valid token gets `401`. A request for something your role can't do gets `403`,
-and is logged.
+and is logged. Login is limited to 10 attempts per minute from one IP, to slow down password
+guessing; after that it answers `429` until the minute is over.
 
 ## The slow patient list
 
@@ -224,6 +230,62 @@ How the app deals with it:
 
 ![Loading the list](docs/screenshots/patient-list-loading.png)
 
+## Patient data: discharge and encryption
+
+### Discharging instead of deleting
+
+Medical records have to be kept, so the secretary's **Discharge** doesn't delete anything. It
+sets `discharged_at` and `discharged_by` on the patient and adds a "Discharged" event to their
+timeline. From then on the patient isn't on the ward lists, their page answers `404`, and nothing
+can be added to them, but all their records stay in the database.
+
+If the same person is admitted again, the secretary adds them as a new patient with the same
+national ID. That's a new admission with its own timeline; the old one stays as it was.
+
+Records are kept until they're purged on purpose. This command permanently deletes patients
+discharged more than N days ago, with everything about them (each one is written to the audit
+log):
+
+```bash
+docker compose exec backend python manage.py purge_discharged --older-than-days 2555   # about 7 years
+```
+
+How long to keep records is a legal decision, so the command takes the number of days instead of
+having one built in. In production it would run on a schedule.
+
+### Encryption
+
+Identifying and medical text is encrypted in the database with Fernet (AES with an HMAC), in
+`hospital/crypto.py`:
+
+| Table | Encrypted columns |
+| --- | --- |
+| Patient | national ID, first and last name, diagnosis |
+| Visit | notes |
+| Timeline event | summary and details (they repeat diagnoses and drug names) |
+
+Vitals, sex, birth date, ward and medication rows stay plain. On their own they don't say who the
+patient is, and the screens filter and sort by them.
+
+- **The app works with plain values.** The model fields encrypt on save and decrypt on read, so
+  services, serializers and the API didn't change. A database dump or backup shows only
+  `gAAAA…` values.
+- **Checking a national ID without decrypting.** Encrypting the same ID twice gives different
+  values, so each patient also stores `national_id_hash`, an HMAC of the ID with its own key. The
+  "already in the hospital" check and the unique index use the hash.
+- **Sorting** by name happens in Python after reading a ward's patients, because the database
+  can't sort encrypted text. The lists are small, so this is fine.
+- **The keys** (`FIELD_ENCRYPTION_KEYS` and `BLIND_INDEX_KEY`) come from the environment. With Docker
+  the backend creates them on the first start and keeps them in their own `keys` volume, not in
+  the database. `FIELD_ENCRYPTION_KEYS` can hold several keys, separated by commas: the first one
+  encrypts and all of them decrypt, so a key can be rotated without breaking old rows.
+- **Upgrading an existing database** is handled by a migration that encrypts the rows already
+  there.
+
+> **Don't lose the keys.** Without them the encrypted data can't be read. `docker compose down -v`
+> deletes the data and the keys together, which is fine for starting over. Deleting only the
+> `keys` volume makes the existing data unreadable.
+
 ## Logging
 
 Everything is logged with Python's `logging` module, as one JSON object per line on stdout, so
@@ -231,7 +293,7 @@ Docker or any log collector can pick it up and filter by field. Three loggers:
 
 | Logger | Events |
 | --- | --- |
-| `hospital.audit` | `medication.prescribed`, `medication.administered`, `vitals.recorded`, `diagnosis.changed`, `visit.recorded`, `patient.created`, `patient.updated`, `patient.deleted` |
+| `hospital.audit` | `medication.prescribed`, `medication.administered`, `vitals.recorded`, `diagnosis.changed`, `visit.recorded`, `patient.created`, `patient.updated`, `patient.discharged`, `patient.purged` |
 | `hospital.security` | `auth.login.success`, `auth.login.failure`, `auth.permission_denied`, `auth.token_invalid` |
 | `hospital.http` | `http.request`: method, path, status and duration for every request |
 
@@ -239,13 +301,14 @@ Every line has the timestamp, level, the event name, and who did it (`user_id`, 
 has a `request_id`, which ties together all the lines from one request. The same id is sent back
 in the `X-Request-ID` header and inside error responses, so a user's error can be found in the
 logs. Audit events are written only after the change is saved, so the log never shows something
-that was rolled back. Passwords and tokens are never logged.
+that was rolled back. Passwords, tokens, encryption keys and patient details are never logged:
+audit lines carry only ids, so the logs don't become a second copy of the medical data.
 
 Real lines from `docker compose logs backend`:
 
 ```json
 {"timestamp": "2026-12-02T14:41:04.945088+00:00", "level": "WARNING", "logger": "hospital.security", "event": "auth.login.failure", "request_id": "8834ba23bb2141868f8088f0c582c59d", "user_id": null, "role": null, "username": "dr_house", "reason": "bad_password", "client_ip": "127.0.0.1"}
-{"timestamp": "2026-12-02T14:41:17.580978+00:00", "level": "INFO", "logger": "hospital.audit", "event": "medication.prescribed", "request_id": "ef92e456a77f430f89d6ace3b2f27776", "user_id": 1, "role": "doctor", "patient_id": 1, "prescription_id": 15, "drug_name": "Aspirin", "dose": "100 mg"}
+{"timestamp": "2026-12-02T14:41:17.580978+00:00", "level": "INFO", "logger": "hospital.audit", "event": "medication.prescribed", "request_id": "ef92e456a77f430f89d6ace3b2f27776", "user_id": 1, "role": "doctor", "patient_id": 1, "prescription_id": 15}
 {"timestamp": "2026-12-02T14:41:17.640743+00:00", "level": "INFO", "logger": "hospital.audit", "event": "medication.administered", "request_id": "cc72a44089dd4745b01234939b6e5ada", "user_id": 2, "role": "nurse", "patient_id": 1, "prescription_id": 15, "administration_id": 29}
 {"timestamp": "2026-12-02T14:41:17.667604+00:00", "level": "WARNING", "logger": "hospital.security", "event": "auth.permission_denied", "request_id": "01f0b10928584f21b0ee71a448a421a1", "user_id": 2, "role": "nurse", "required_permission": "prescribe", "method": "POST", "path": "/api/v1/patients/1/prescriptions"}
 ```
@@ -268,7 +331,7 @@ All endpoints are under `/api/v1`. Except for login, they need `Authorization: B
 | POST | `/patients` | secretary | add a patient, with an initial diagnosis |
 | GET | `/patients/{id}` | all roles | personal info, admission time, diagnosis, latest vitals, prescriptions |
 | PATCH | `/patients/{id}` | secretary | update personal info or move ward (not the diagnosis) |
-| DELETE | `/patients/{id}` | secretary | deletes the patient and their history |
+| DELETE | `/patients/{id}` | secretary | discharges the patient; their records are kept |
 | PUT | `/patients/{id}/diagnosis` | doctor | |
 | GET | `/patients/{id}/timeline?limit=50` | all roles | newest first, `limit` up to 200 |
 | POST | `/patients/{id}/vitals` | doctor, nurse | |
@@ -283,8 +346,9 @@ Errors always look the same:
 ```
 
 `code` is one of `invalid_credentials` (401), `not_authenticated` (401), `permission_denied` (403),
-`not_found` (404), `conflict` (409, for example a national ID that already exists), and
-`validation_error` (422, with `details` per field when there are any).
+`not_found` (404), `conflict` (409, for example a national ID already in the hospital),
+`validation_error` (422, with `details` per field when there are any), and `throttled` (429, too
+many login attempts, with a `Retry-After` header).
 
 ### Examples
 
@@ -354,7 +418,7 @@ curl -s "http://localhost:8000/api/v1/patients/1/timeline?limit=3" -H "Authoriza
 ]
 ```
 
-Add, move and delete a patient (as the secretary, log in as `pam_beesly` first):
+Add, move and discharge a patient (as the secretary, log in as `pam_beesly` first):
 
 ```bash
 curl -s -X POST http://localhost:8000/api/v1/patients \
@@ -365,7 +429,7 @@ curl -s -X POST http://localhost:8000/api/v1/patients \
 curl -s -X PATCH http://localhost:8000/api/v1/patients/15 \
   -H "Authorization: Bearer $TOKEN" -H 'Content-Type: application/json' -d '{"ward_id": 2}'
 
-curl -s -X DELETE http://localhost:8000/api/v1/patients/15 -H "Authorization: Bearer $TOKEN"   # 204
+curl -s -X DELETE http://localhost:8000/api/v1/patients/15 -H "Authorization: Bearer $TOKEN"   # 204, discharged
 ```
 
 The same request as a nurse, or with an impossible value:
@@ -388,7 +452,8 @@ The same request as a nurse, or with an impossible value:
 7. Log out and log in as **Nurse**. On the same page you can record vitals and mark medications
    as given, but there's no Prescribe or Change.
 8. Log in as **Secretary**. Click **Add patient**, fill in the form and save, which opens the new
-   patient's page. **Edit** changes their details or ward; **Delete** asks for confirmation first.
+   patient's page. **Edit** changes their details or ward; **Discharge** asks for confirmation
+   first, then the patient leaves the ward lists.
 
 ## Screenshots
 
@@ -396,48 +461,68 @@ The same request as a nurse, or with an impossible value:
 | --- | --- |
 | ![Patient list](docs/screenshots/patient-list.png) Patient list, grouped by ward | ![Loading](docs/screenshots/patient-list-loading.png) First load of the slow list |
 | ![Doctor](docs/screenshots/patient-page-doctor.png) Patient page as a doctor | ![Nurse](docs/screenshots/patient-page-nurse.png) The same page as a nurse |
-| ![New patient](docs/screenshots/new-patient.png) Adding a patient (secretary) | ![Delete](docs/screenshots/delete-dialog.png) Deleting asks first |
+| ![New patient](docs/screenshots/new-patient.png) Adding a patient (secretary) | ![Discharge](docs/screenshots/discharge-dialog.png) Discharging asks first |
 | ![Login](docs/screenshots/login.png) Login with the demo users | |
 
 ## Tests
 
-Backend: 91 tests with pytest.
+Backend: 101 tests with pytest, and the ruff linter. They need Python 3.13.
 
 ```bash
 cd backend
 pip install -r requirements-dev.txt
 pytest
+ruff check .
 ```
 
 | File | Covers |
 | --- | --- |
 | `test_domain.py` | the role → permission table, national ID, age, vitals validation |
-| `test_services.py` | the business rules: creating, updating and deleting patients, diagnosis changes, giving medications, the timeline (order, limit), that every change writes its timeline event and audit log |
-| `test_api.py` | login, 401/403 for each role on each endpoint, the error format, the slow endpoint, permission-denied logging |
+| `test_services.py` | the business rules: creating and updating patients, discharge and re-admission, purging, diagnosis changes, giving medications, the timeline (order, limit), that every change writes its timeline event and audit log (with ids only) |
+| `test_api.py` | login and its rate limit, 401/403 for each role on each endpoint, the error format, the slow endpoint, permission-denied logging, that a discharged patient is gone from the API but kept in the database |
+| `test_crypto.py` | the columns hold ciphertext while the app sees plain values, the unique national ID check works on the hash, the app refuses to start without keys outside debug |
 
-Frontend: 12 tests with Vitest. They use the screens the way a user would (type, click) and check
-what's sent to the API.
+Frontend: 13 tests with Vitest, and ESLint. They use the screens the way a user would (type,
+click) and check what's sent to the API.
 
 ```bash
 cd frontend
 npm ci
 npm test
+npm run lint
 ```
 
 | File | Covers |
 | --- | --- |
 | `patient-form.spec.ts` | creating a patient; editing one without touching the diagnosis |
-| `patient-detail.spec.ts` | deleting only after confirming |
+| `patient-detail.spec.ts` | discharging only after confirming |
 | `diagnosis-form.spec.ts` | changing the diagnosis |
-| `prescriptions.spec.ts` | a doctor sees Prescribe and Mark as given, a nurse only Mark as given |
+| `prescriptions.spec.ts` | a doctor sees Prescribe and Mark as given, a nurse only Mark as given; a double click records one dose |
 | `patients.store.spec.ts` | retrying the slow list on a 503; keeping the old list when a refresh fails |
 | `auth.interceptor.spec.ts` | the token is sent; a 401 logs the user out |
 | `auth.guard.spec.ts` | pages that need a permission send other roles back to the list |
 
+End-to-end: 3 Playwright tests in `frontend/e2e`, one per role, running in a real browser against
+the app from `docker compose up`:
+
+- a nurse marks a medication as given and sees it on the timeline
+- a doctor prescribes and changes the diagnosis
+- a secretary adds a patient, has none of the medical buttons, and discharges them
+
+```bash
+cd frontend
+npx playwright install chromium   # once
+npm run e2e
+```
+
+Each run logs in 3 times, so running it several times within a minute hits the login limit.
+Wait a minute, or raise `LOGIN_RATE_LIMIT` in `.env`.
+
 ## Decisions and assumptions
 
-- **Deleting a patient means they left the hospital** and removes them with their history. There's
-  no separate discharge state.
+- **Removing a patient means discharging them.** The assignment says the secretary can delete
+  patients, but medical records must be kept, so their records stay and only a purge command
+  deletes them, after a retention period (see [Discharging instead of deleting](#discharging-instead-of-deleting)).
 - **Admission time is when the patient was added**, since a patient only exists while
   hospitalized. "Days in hospital" counts the admission day as day 1.
 - **The secretary also edits patients.** The assignment gives her add and delete; editing the same
@@ -452,3 +537,30 @@ npm test
 - **One token, no refresh.** A login lasts 60 minutes, then you log in again. This is the
   "token-based auth with seeded users" the assignment asks for, not a production login.
 - **Times are stored in UTC** and shown in the browser's time zone.
+- **Encryption wasn't in the assignment**, but this is medical data, so identifiers and medical
+  text are encrypted in the database (see [Encryption](#encryption)).
+
+## Production notes
+
+This runs as a local demo. Before real patients, these would change:
+
+- **Settings.** Set `DJANGO_DEBUG=false` and real values for `DJANGO_SECRET_KEY`, `JWT_SIGNING_KEY`
+  and the encryption keys. With debug off, the backend refuses to start with the demo keys.
+- **HTTPS everywhere.** nginx serves plain HTTP here and the database connection isn't encrypted.
+  Production needs TLS at the load balancer, HSTS, Django's `SECURE_*` settings and
+  `sslmode=require` to the database.
+- **Keys in a key manager** (KMS or Vault) instead of a Docker volume, and encrypted disks and
+  backups on top of the column encryption.
+- **Shorter logins.** Logging out only clears the browser, so a token stays valid for its 60
+  minutes. Production would use short access tokens with refresh tokens, a logout endpoint that
+  blacklists the token, and an idle timeout on shared ward computers.
+- **Access by ward or care team.** As the assignment asks, every role sees every patient,
+  including the secretary seeing clinical data. A real system would limit access to the
+  patient's ward or care team, with logged "break-glass" access for emergencies.
+- **Less of the national ID on screen.** The list shows the full ID. It could show only the last
+  digits, with the full ID on the patient page.
+- **Client IPs in the logs** come from `X-Forwarded-For`, which is only trustworthy when requests
+  come through nginx. Port 8000 is published for the API examples above; in production the
+  backend shouldn't be reachable directly.
+- **A shared cache for the login limit.** Each gunicorn worker counts attempts in its own memory,
+  so with 2 workers the real limit is up to twice the setting. Redis would make it exact.
