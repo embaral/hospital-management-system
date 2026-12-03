@@ -87,10 +87,10 @@ class PrescriptionSerializer(serializers.ModelSerializer):
     class Meta:
         model = Prescription
         fields = [
-            "id", "drug_name", "dose", "route", "frequency", "status",
+            "id", "drug_name", "dose", "route", "frequency",
             "prescribed_by", "prescribed_at", "last_given_at",
         ]
-        read_only_fields = ["id", "status", "prescribed_by", "prescribed_at", "last_given_at"]
+        read_only_fields = ["id", "prescribed_by", "prescribed_at", "last_given_at"]
 
 
 class AdministrationSerializer(serializers.Serializer):

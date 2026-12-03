@@ -47,7 +47,9 @@ import { PrescriptionForm } from './prescription-form';
             </div>
           </div>
           @if (auth.can('administer_medication')) {
-            <button mat-stroked-button (click)="markGiven(rx)">Mark as given</button>
+            <button mat-stroked-button [disabled]="givingId() === rx.id" (click)="markGiven(rx)">
+              Mark as given
+            </button>
           }
         </div>
       } @empty {
@@ -85,6 +87,8 @@ export class Prescriptions {
   readonly saved = output<string>();
 
   readonly formOpen = signal(false);
+  // the prescription being marked right now, so a double click can't record two doses
+  readonly givingId = signal<number | null>(null);
 
   onSaved(message: string) {
     this.formOpen.set(false);
@@ -92,9 +96,16 @@ export class Prescriptions {
   }
 
   markGiven(prescription: Prescription) {
+    this.givingId.set(prescription.id);
     this.api.markGiven(prescription.id).subscribe({
-      next: () => this.saved.emit(`${prescription.drug_name} marked as given`),
-      error: (err) => this.snackBar.open(errorMessage(err), 'OK', { duration: 5000 }),
+      next: () => {
+        this.givingId.set(null);
+        this.saved.emit(`${prescription.drug_name} marked as given`);
+      },
+      error: (err) => {
+        this.givingId.set(null);
+        this.snackBar.open(errorMessage(err), 'OK', { duration: 5000 });
+      },
     });
   }
 }

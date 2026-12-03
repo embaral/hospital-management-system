@@ -219,8 +219,6 @@ class MedicationService:
             "medication.prescribed",
             patient_id=patient.id,
             prescription_id=prescription.id,
-            drug_name=drug_name,
-            dose=dose,
         )
         return prescription
 

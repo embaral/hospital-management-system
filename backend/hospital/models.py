@@ -88,16 +88,11 @@ class Vitals(models.Model):
 
 
 class Prescription(models.Model):
-    class Status(models.TextChoices):
-        ACTIVE = "active", "Active"
-        DISCONTINUED = "discontinued", "Discontinued"
-
     patient = models.ForeignKey(Patient, on_delete=models.CASCADE, related_name="prescriptions")
     drug_name = models.CharField(max_length=100)
     dose = models.CharField(max_length=50)  # e.g. "500 mg"
     route = models.CharField(max_length=30)  # e.g. "PO", "IV"
     frequency = models.CharField(max_length=50)  # e.g. "every 8 hours"
-    status = models.CharField(max_length=20, choices=Status.choices, default=Status.ACTIVE)
     prescribed_by = models.ForeignKey(User, on_delete=models.SET_NULL, null=True, related_name="+")
     prescribed_at = models.DateTimeField(default=timezone.now)
 

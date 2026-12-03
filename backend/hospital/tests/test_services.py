@@ -146,6 +146,19 @@ def test_administer_creates_record_timeline_event_and_audit_log(patient, doctor,
     assert record.administration_id == administration.id
 
 
+def test_prescribe_audit_log_has_ids_but_no_medication_details(patient, doctor, caplog, django_capture_on_commit_callbacks):
+    with caplog.at_level("INFO", logger="hospital.audit"):
+        with django_capture_on_commit_callbacks(execute=True):
+            prescription = MedicationService().prescribe(
+                patient, doctor, drug_name="Ceftriaxone", dose="1 g", route="IV", frequency="daily"
+            )
+
+    record = next(r for r in caplog.records if r.getMessage() == "medication.prescribed")
+    assert record.prescription_id == prescription.id
+    # the drug and dose are health data: they stay in the database, not in the logs
+    assert not hasattr(record, "drug_name") and not hasattr(record, "dose")
+
+
 def test_timeline_is_newest_first_with_stable_order(patient, nurse):
     same_time = timezone.now() - timedelta(minutes=5)
     first = VitalsService().record(patient, nurse, **VITALS, recorded_at=same_time)

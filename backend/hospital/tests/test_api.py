@@ -3,6 +3,7 @@
 from datetime import date
 
 import pytest
+from django.core.cache import cache
 from rest_framework.test import APIClient
 
 from hospital.models import Patient, User, Ward
@@ -11,6 +12,12 @@ from hospital.services import MedicationService, PatientService
 pytestmark = pytest.mark.django_db
 
 API = "/api/v1"
+
+
+@pytest.fixture(autouse=True)
+def reset_login_throttle():
+    # the throttle counts attempts in the cache, which would carry over between tests
+    cache.clear()
 
 
 @pytest.fixture(autouse=True)
@@ -49,6 +56,17 @@ def client_for(user) -> APIClient:
 
 
 # --- authentication ---------------------------------------------------------------
+def test_login_is_throttled_after_too_many_attempts(users):
+    client = APIClient()
+    for _ in range(10):
+        client.post(f"{API}/auth/login", {"username": "nurse_user", "password": "wrong"})
+
+    response = client.post(f"{API}/auth/login", {"username": "nurse_user", "password": "pass12345"})
+    assert response.status_code == 429
+    assert response.json()["error"]["code"] == "throttled"
+    assert "Retry-After" in response
+
+
 def test_login_returns_token_and_permissions(users):
     response = APIClient().post(f"{API}/auth/login", {"username": "nurse_user", "password": "pass12345"})
     assert response.status_code == 200
