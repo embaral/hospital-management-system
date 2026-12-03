@@ -9,7 +9,7 @@ from django.core.management import call_command
 from django.utils import timezone
 
 from hospital.domain.exceptions import ConflictError, NotFoundError, ValidationError
-from hospital.models import Patient, Prescription, TimelineEvent, User, Vitals, Ward
+from hospital.models import Patient, Prescription, User, Vitals, Ward
 from hospital.services import MedicationService, PatientService, VitalsService
 
 pytestmark = pytest.mark.django_db
@@ -168,7 +168,9 @@ def test_latest_vitals_uses_measurement_time_not_entry_order(patient, nurse):
 
 
 # --- medications --------------------------------------------------------------------
-def test_administer_creates_record_timeline_event_and_audit_log(patient, doctor, nurse, caplog, django_capture_on_commit_callbacks):
+def test_administer_creates_record_timeline_event_and_audit_log(
+    patient, doctor, nurse, caplog, django_capture_on_commit_callbacks
+):
     service = MedicationService()
     prescription = service.prescribe(
         patient, doctor, drug_name="Ceftriaxone", dose="1 g", route="IV", frequency="daily"
@@ -183,7 +185,9 @@ def test_administer_creates_record_timeline_event_and_audit_log(patient, doctor,
     assert record.administration_id == administration.id
 
 
-def test_prescribe_audit_log_has_ids_but_no_medication_details(patient, doctor, caplog, django_capture_on_commit_callbacks):
+def test_prescribe_audit_log_has_ids_but_no_medication_details(
+    patient, doctor, caplog, django_capture_on_commit_callbacks
+):
     with caplog.at_level("INFO", logger="hospital.audit"):
         with django_capture_on_commit_callbacks(execute=True):
             prescription = MedicationService().prescribe(
