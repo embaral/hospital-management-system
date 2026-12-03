@@ -345,7 +345,8 @@ Errors always look the same:
 {"error": {"code": "permission_denied", "message": "You do not have permission to perform this action.", "request_id": "01f0b10928584f21b0ee71a448a421a1"}}
 ```
 
-`code` is one of `invalid_credentials` (401), `not_authenticated` (401), `permission_denied` (403),
+`code` is one of `invalid_credentials` (401), `not_authenticated` (401), `token_not_valid` (401, an
+expired or broken token), `permission_denied` (403),
 `not_found` (404), `conflict` (409, for example a national ID already in the hospital),
 `validation_error` (422, with `details` per field when there are any), and `throttled` (429, too
 many login attempts, with a `Retry-After` header).
@@ -478,7 +479,7 @@ ruff check .
 | File | Covers |
 | --- | --- |
 | `test_domain.py` | the role → permission table, national ID, age, vitals validation |
-| `test_services.py` | the business rules: creating and updating patients, discharge and re-admission, purging, diagnosis changes, giving medications, the timeline (order, limit), that every change writes its timeline event and audit log (with ids only) |
+| `test_services.py` | the business rules: creating and updating patients (names get a capital first letter), discharge and re-admission, purging, diagnosis changes, giving medications, the timeline (order, limit), that every change writes its timeline event and audit log (with ids only) |
 | `test_api.py` | login and its rate limit, 401/403 for each role on each endpoint, the error format, the slow endpoint, permission-denied logging, that a discharged patient is gone from the API but kept in the database |
 | `test_crypto.py` | the columns hold ciphertext while the app sees plain values, the unique national ID check works on the hash, the app refuses to start without keys outside debug |
 
