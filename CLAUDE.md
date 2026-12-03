@@ -35,7 +35,7 @@ Each layer only calls the one below it:
 docker compose up --build                      # everything, http://localhost:4200
 
 cd backend
-pytest                                         # 101 tests, SQLite unless POSTGRES_DB is set
+pytest                                         # 102 tests, SQLite unless POSTGRES_DB is set
 ruff check .
 python manage.py makemigrations --check        # must report no changes
 

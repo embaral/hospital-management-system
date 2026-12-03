@@ -63,6 +63,16 @@ def test_create_patient_saves_cleaned_diagnosis(ward, secretary):
     assert patient.diagnosis == "Pneumonia"
 
 
+def test_names_get_a_capital_first_letter_and_keep_the_rest(ward, patient, secretary):
+    created = PatientService().create(
+        secretary, **patient_fields(ward, national_id="000000018", first_name="maya", last_name="mcDonald")
+    )
+    assert (created.first_name, created.last_name) == ("Maya", "McDonald")
+
+    updated = PatientService().update(patient.id, secretary, last_name="de la Cruz")
+    assert updated.last_name == "De la Cruz"
+
+
 def test_duplicate_national_id_conflicts(patient, ward, secretary):
     with pytest.raises(ConflictError):
         PatientService().create(secretary, **patient_fields(ward, first_name="Other"))
